@@ -50,6 +50,7 @@ function publish() {
   const scenarioRows = rows(model, model.values_ptr())
   const controlRows = rows(control, control.values_ptr())
   const deathTotals = new Float64Array((count + 1) * 2)
+  const famineTotals = new Float64Array(model.memory.buffer, model.famine_totals_ptr(), (count + 1) * 2).slice()
   for (let i = 0; i <= count; i++) {
     deathTotals[i * 2] = scenarioRows[i * stride + deathsId]
     deathTotals[i * 2 + 1] = controlRows[i * stride + deathsId]
@@ -65,11 +66,11 @@ function publish() {
     const offset = (i % slots) * 3
     events.push({ id: i, day: log[offset], country: log[offset + 1], metric: log[offset + 2] })
   }
-  postMessage({ type: 'frame', runId, day: model.day(), values, changes, alternative, deathTotals, events, eventDates, eventTotals,
+  postMessage({ type: 'frame', runId, day: model.day(), values, changes, alternative, deathTotals, famineTotals, events, eventDates, eventTotals,
     hostileActive: Boolean(model.hostile_active()),
     running: Boolean(timer), reviewDay: review && !review.ignored ? review.day : null,
     queuedReviewDay: queuedCheckpoint?.day, adaptive, reviews },
-  [values.buffer, changes.buffer, alternative.buffer, deathTotals.buffer, eventDates.buffer, eventTotals.buffer])
+  [values.buffer, changes.buffer, alternative.buffer, deathTotals.buffer, famineTotals.buffer, eventDates.buffer, eventTotals.buffer])
 }
 
 function stop() {
@@ -226,11 +227,12 @@ self.onmessage = async ({ data }) => {
       originalWeights = {}
       applyConfig(config, data.horizon, data.reviewProviderReady)
       for (const { engine } of paths) {
-        baselines.forEach(([internet, industry, services, gdp, poverty, food, life, income, population, births, deaths], i) => {
+        baselines.forEach(([internet, industry, services, gdp, poverty, food, life, income, population, births, deaths, famine = 0], i) => {
           if (config.observed) {
             engine.set_baseline(i, internet / 100, industry / 100, services / 100, gdp)
             engine.set_social_baseline(i, poverty / 100, food / 100, life, income / 100, population)
             engine.set_demography(i, births / 1000, deaths / 1000)
+            engine.set_famine_baseline(i, famine)
           } else {
             engine.set_population(i, population)
           }

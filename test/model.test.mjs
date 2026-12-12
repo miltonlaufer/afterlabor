@@ -160,6 +160,36 @@ test('poverty and food insecurity shares respond to disruption and social protec
   assert.deepEqual(Array.from(scenario(false, 0, 0)), [0, 0])
 })
 
+test('famine changes can rise or fall relative to an anchored starting population', async () => {
+  const { instance: { exports: m } } = await WebAssembly.instantiate(await readFile(wasmUrl))
+  const world = 2 * metrics
+  function run(adoption, equity, famineWeight = 1) {
+    m.init(2, 7117, adoption, equity ? 0 : 0.92, equity ? 0.80 : 0.20, equity ? 0 : 0.90, +equity, 0, 0, 0.8)
+    m.set_social_baseline(0, 0.15, 0.20, 74, 0.16, 1_000_000)
+    m.set_social_baseline(1, 0.15, 0.20, 74, 0.16, 500_000)
+    m.set_famine_baseline(0, 12_000)
+    m.set_impact(25, famineWeight)
+    m.refresh()
+    m.capture_baseline()
+    const readTotals = () => new Float64Array(m.memory.buffer, m.famine_totals_ptr(), 6)
+    assert.deepEqual(Array.from(readTotals()), [12_000, 0, 0, 0, 12_000, 0])
+    for (let day = 0; day < 365 * 20; day++) m.step()
+    const [start, change, , uncovered, totalStart, totalChange] = readTotals()
+    const rows = new Float64Array(m.memory.buffer, m.values_ptr(), 3 * metrics)
+    const deviations = new Float64Array(m.memory.buffer, m.changes_ptr(), rows.length)
+    assert.ok(Math.abs(totalChange - rows[world + 25] * 1_500_000) < 1e-8)
+    assert.equal(rows[world + 25], deviations[world + 25])
+    assert.equal(totalStart, start)
+    assert.ok(change >= -start)
+    assert.ok(uncovered >= 0)
+    return change
+  }
+  assert.equal(run(0, false), 0)
+  assert.equal(run(0.95, true, 0), 0)
+  assert.ok(run(0.95, true) < 0)
+  assert.ok(run(0.95, false) > 0)
+})
+
 test('population changes, lifespan and lower-income share use their own scales and world weights', async () => {
   const { instance: { exports: m } } = await WebAssembly.instantiate(await readFile(wasmUrl))
   assert.equal(m.metric_count(), metrics)

@@ -6,12 +6,16 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
 import { baselineCount, countries, countryBaselines, countryCount, prepareAtlas, regionValue } from './atlas'
 import Controls, { SimulationAction } from './Controls'
-import { deathShareId, deathsId, defaultSpeed, displayValue, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
+import { deathShareId, deathsId, defaultSpeed, displayValue, famineId, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
+import { famineBaselines, famineSourceUrl } from './famine-baseline'
 import Readout from './Readout'
 import { datasets, research } from './sources'
 import WorldMap from './WorldMap'
 import Tooltip from './Tooltip'
 import './style.css'
+
+const peopleCountFormat = { unit: 'people' }
+const famineSources = Object.values(famineBaselines).sort((a, b) => b.people - a.people)
 
 function Sources({ modal, country }) {
   const region = countries[country]
@@ -32,6 +36,17 @@ function Sources({ modal, country }) {
           <p>World Bank values use each region’s most recent available observation from 2019–2025. {baselineCount} of {countryCount} mapped regions have at least one observation. Missing starting values use fixed synthetic defaults.</p>
           {region && <p className="baseline-note"><strong>{region.name}</strong> {Object.entries(labels)
             .map(([key, label]) => `${label}: ${region.baseline?.[key]?.[1] ?? 'unavailable'}`).join(' · ')}</p>}
+          <h3>Day-zero famine baseline</h3>
+          <p>These 2026 assessments and projections use IPC/CH Phase 5 Catastrophe as a household-level proxy for famine-like conditions. The periods differ by region. Regions outside this snapshot start at an assumed zero.</p>
+          <table className="source-figures">
+            <thead><tr><th scope="col">Region</th><th scope="col">People in Phase 5</th></tr></thead>
+            <tbody>{famineSources.map(({ name, people }) => (
+              <tr key={name}><th scope="row">{name}</th><td>{displayValue(people, peopleCountFormat)}</td></tr>
+            ))}</tbody>
+          </table>
+          <p className="source-list">
+            <a href={famineSourceUrl} target="_blank" rel="noopener noreferrer">Global Report on Food Crises 2026, mid-year update, Figure 1.2</a>
+          </p>
           <SourceList rows={datasets} />
           <h3>Research and scenario design</h3>
           <SourceList rows={research} />
@@ -151,8 +166,7 @@ function WeightReviews({ frame, start, horizon }) {
 }
 
 const globalSignals = [[incomeShareId, 'World bottom 40% income share'], [3, 'Global GDP impact'], [2, 'White-collar losses'], [23, 'Life expectancy change']]
-const humanSignals = [[21, 'Poverty Δ'], [25, 'Famine Δ'], [deathsId, 'Total deaths since day zero']]
-const deathCountFormat = { unit: 'people' }
+const humanSignals = [[21, 'Poverty Δ'], [famineId, 'Famine Δ'], [deathsId, 'Total deaths since day zero']]
 const aiEndpoint = new URL('adapt-weights.php', document.baseURI).href
 const unavailableReview = {
   php_curl_unavailable: 'This host needs the PHP cURL extension.',
@@ -160,8 +174,11 @@ const unavailableReview = {
   provider_not_configured: 'This host has no AI provider configured.',
 }
 
-function HumanOutcomes({ country, frame, metric, selectMetric }) {
-  const region = countries[country]?.name ?? 'World aggregate'
+function HumanOutcomes({ country, frame, metric, selectMetric, observed }) {
+  const profile = countries[country]
+  const region = profile?.name ?? 'World aggregate'
+  const hasPopulation = !profile || profile.baseline?.population?.[0] > 0
+  const hasFamineEstimate = observed && (!profile || profile.famineBaseline)
   return (
     <section className="human-outcomes" aria-label="Human outcomes">
       <h2>Human outcomes <span>· {region}</span></h2>
@@ -169,6 +186,7 @@ function HumanOutcomes({ country, frame, metric, selectMetric }) {
         {humanSignals.map(([id, label]) => {
           const value = regionValue(frame, country, id)
           const isDeaths = id === deathsId
+          const isFamine = id === famineId
           const available = Number.isFinite(value)
           const share = isDeaths ? regionValue(frame, country, deathShareId) : undefined
           const tip = isDeaths && !available && frame ? 'A population baseline is unavailable for this region.'
@@ -181,13 +199,18 @@ function HumanOutcomes({ country, frame, metric, selectMetric }) {
                 data-impact={value > 0 ? 'higher' : value < 0 ? 'lower' : 'steady'}>
                 <span>{label}</span>
                 <strong>{isDeaths
-                  ? displayValue(available ? frame.deathTotals[country * 2] : undefined, deathCountFormat)
+                  ? displayValue(available ? frame.deathTotals[country * 2] : undefined, peopleCountFormat)
                   : displayValue(value, metrics[id])}</strong>
                 {isDeaths ? available && (
                   <>
-                    <small>Without additional AI <b>{displayValue(frame.deathTotals[country * 2 + 1], deathCountFormat)}</b></small>
+                    <small>Without additional AI <b>{displayValue(frame.deathTotals[country * 2 + 1], peopleCountFormat)}</b></small>
                     <small className="death-comparison">Difference <b className="death-difference">{displayValue(value, metrics[id])}</b>
                       {' · '}{displayValue(share, metrics[deathShareId])} of starting population</small>
+                  </>
+                ) : isFamine && frame && hasPopulation ? (
+                  <>
+                    <small>{hasFamineEstimate ? 'Starting baseline' : 'Assumed start'} <b>{displayValue(frame.famineTotals[country * 2], peopleCountFormat)} people</b></small>
+                    <small><b>{displayValue(frame.famineTotals[country * 2 + 1], { unit: 'people', signed: true })}</b> people vs. start</small>
                   </>
                 ) : <small>Percentage points since day zero</small>}
               </button>
@@ -353,7 +376,7 @@ function App() {
         {error && <p className="error" role="alert">{error} Reload the page to retry.</p>}
         <Timeline frame={frame} horizon={horizon} speed={speed} changeSpeed={changeSpeed}
           start={start} send={send} reset={() => startRun(false)} restart={() => startRun(true)} />
-        <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} />
+        <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} observed={startingObserved} />
         <div className="dashboard">
           <div className="mobile-simulation-action"><SimulationAction action={primaryAction} ready={ready} /></div>
           <WorldMap frame={frame} start={start} metric={metric} country={country} selectMetric={setMetric} selectCountry={setCountry} />

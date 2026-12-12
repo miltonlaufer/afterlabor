@@ -1,6 +1,6 @@
 # Afterlabor
 
-![Afterlabor’s world map after about 11 simulated years, showing GDP changes by region and markers for fictional events.](public/assets/afterlabor-share-v1.jpg)
+![Afterlabor’s world map after about 11 simulated years, showing GDP changes by region and markers for fictional events.](public/assets/afterlabor-share-v2.jpg)
 
 **An atlas of possible AI futures.**
 
@@ -85,7 +85,7 @@ The **AI weight reviews** panel shows the five most recent reviews below Scenari
 
 ## Use the map
 
-- **Drift** assumes moderate rollout and domestic regulation, with limited international coordination.
+- **Current** extends assumed current trends, with moderate rollout and domestic regulation and limited international coordination. Observations anchor the regional starting profiles. The preset’s policy and adoption settings are scenario assumptions.
 - **Rush** assumes faster rollout, weaker regulation, and more job displacement.
 - **Coordinated** strengthens domestic and international regulation, raises education and health investment, and enables sovereign equity.
 
@@ -101,7 +101,7 @@ Afterlabor explores the consequences of explicit assumptions. Its coefficients a
 
 - **GDP impact** compares the current run with the matched no-additional-AI path on the same simulated day. The model accumulates productivity benefits as AI tools are integrated into workflows and subtracts modeled demand, conflict, and policy costs. It abstracts away ordinary economic growth.
 - **Bottom 40% income share** describes how much measured income or consumption goes to the lowest-income two fifths within each region. The world figure averages within-region shares using starting-population weights when World Bank baselines are enabled. The readout shows the starting share and the change in percentage points.
-- **Poverty and severe food insecurity** show changes from the starting population shares in percentage points. For these metrics, +2 percentage points means 2 more people affected per 100. **Famine conditions** is a modeled share facing famine-like conditions under sustained food insecurity and disruption.
+- **Poverty and severe food insecurity** show changes from the starting population shares in percentage points. For these metrics, +2 percentage points means 2 more people affected per 100. **Famine Δ** shows changes in modeled famine-like conditions from day zero. The [2026 Global Report on Food Crises mid-year update](https://ssa.foodsecurityportal.org/_assets/sites/default/files/2026-10/ce1690en.pdf#page=11) supplies IPC/CH Phase 5 Catastrophe figures for the covered regions. These assessments and projections have different reference periods and serve as a household-level proxy. Regions without a figure and runs with observed baselines disabled use an assumed zero. Headcount changes use starting populations. A sustained rise in food insecurity together with disruption can add exposure, and a sustained fall can reduce the starting exposure. The recovery rule uses a five-percentage-point improvement as the scale for full recovery.
 - **Total deaths** count cumulative all-cause deaths since day zero. **Deaths Δ** subtracts the matched control total. Its adjacent percentage divides that difference by the starting population. World death totals cover regions with population data. Both paths use the same starting population and birth schedule. Births and deaths change the living population daily. Life expectancy is a simplified mortality-based proxy, and the model omits age structure and migration.
 - **Risk, conflict and well-being** use scenario indices. Event glyphs and dispatches represent fictional incidents. An index value and a cumulative case count measure different quantities.
 

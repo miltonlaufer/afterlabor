@@ -2,6 +2,7 @@ import { geoContains, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import baselines from './baselines.json'
 import { metrics } from './config'
+import { famineBaselines } from './famine-baseline'
 
 export const width = 1000
 export const height = 560
@@ -64,13 +65,13 @@ export function prepareAtlas(atlas) {
     const id = item.id ?? name
     return {
       index, name, outline: path(item), center: regionMarker(item.geometry),
-      baseline: baselines.profiles[id], tiny: path.area(item) < 10,
+      baseline: baselines.profiles[id], famineBaseline: famineBaselines[id], tiny: path.area(item) < 10,
     }
   })
   antarctica = path(features.find((item) => item.properties.name === 'Antarctica'))
   countryCount = countries.length
   baselineCount = countries.filter((country) => country.baseline).length
-  countryBaselines = countries.map(({ baseline }) => [
+  countryBaselines = countries.map(({ baseline, famineBaseline }) => [
     baseline?.internet?.[0] ?? -100,
     baseline?.industry?.[0] ?? -100,
     baseline?.services?.[0] ?? -100,
@@ -82,5 +83,6 @@ export function prepareAtlas(atlas) {
     baseline?.population?.[0] ?? 0,
     baseline?.births?.[0] ?? -1000,
     baseline?.deaths?.[0] ?? -1000,
+    famineBaseline?.people ?? 0,
   ])
 }

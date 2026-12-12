@@ -4,7 +4,7 @@ import { countries } from './atlas'
 import Tooltip from './Tooltip'
 
 const scenarioOptions = [
-  { id: 'drift', name: 'Drift', tip: 'Moderate AI rollout and domestic regulation, limited international coordination, and sovereign equity off.' },
+  { id: 'drift', name: 'Current', tip: 'A scenario that extends assumed current trends, with moderate AI rollout and regulation, limited international coordination, and sovereign equity off.' },
   { id: 'rush', name: 'Rush', tip: 'Fast AI rollout, weak regulation, more jobs displaced by automation, and sovereign equity off.' },
   { id: 'compact', name: 'Coordinated', tip: 'Stronger domestic and international regulation, more investment in education and health, and sovereign equity enabled.' },
 ]

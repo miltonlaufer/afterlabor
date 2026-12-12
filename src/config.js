@@ -73,8 +73,8 @@ export const metrics = [
     tip: 'Simplified mortality-based change in life expectancy relative to the matched no-additional-AI path, in years.' },
   { label: 'Bottom 40% income share', unit: '%', range: 0.30, group: 'Economy',
     tip: 'Share of income or consumption going to the lowest-income 40% within each region. With World Bank baselines enabled, the world figure weights those regional shares by population.' },
-  { label: 'Famine conditions Δ', unit: 'pp', range: 0.10, group: 'Society', signed: true, tone: 'harm',
-    tip: 'Additional people in modeled famine-like conditions per 100 residents because of AI-driven disruption. Zero means no added exposure in this run.' },
+  { label: 'Famine conditions Δ', unit: 'pp', range: 0.01, group: 'Society', signed: true, tone: 'harm', decimals: 3,
+    tip: 'Change from day zero in the modeled share facing famine-like conditions. The starting estimate uses IPC/CH Phase 5 Catastrophe figures where listed in Data sources.' },
   { label: 'Deaths Δ', unit: 'people', range: 1_000_000, group: 'Society', signed: true, tone: 'harm',
     tip: 'Difference in cumulative deaths between this run and the matched run without additional AI adoption. Negative means fewer deaths.' },
   { label: 'Deaths Δ as % of starting population', unit: '%', range: 0.02, group: 'Society', signed: true, tone: 'harm', populationRequired: true, decimals: 3,
@@ -86,6 +86,7 @@ export const groups = ['Economy', 'Society', 'Risk', 'Sovereign equity']
 export const speeds = [1, 7, 30, 120, 365, 1825]
 export const defaultSpeed = 120
 export const incomeShareId = 24
+export const famineId = 25
 export const deathsId = 26
 export const deathShareId = 27
 const headcountFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })

@@ -31,6 +31,8 @@ const deathRates = new StaticArray<f64>(MAX_COUNTRIES)
 const domesticRegulation = new StaticArray<f64>(MAX_COUNTRIES)
 const povertyBaseline = new StaticArray<f64>(MAX_COUNTRIES)
 const foodBaseline = new StaticArray<f64>(MAX_COUNTRIES)
+const famineBaseline = new StaticArray<f64>(MAX_COUNTRIES)
+const famineTotals = new StaticArray<f64>((MAX_COUNTRIES + 1) * 2)
 const lifeBaseline = new StaticArray<f64>(MAX_COUNTRIES)
 const incomeBaseline = new StaticArray<f64>(MAX_COUNTRIES)
 const impacts = new StaticArray<f64>(METRICS)
@@ -60,6 +62,20 @@ export function day(): i32 { return elapsed }
 export function metric_count(): i32 { return METRICS }
 export function max_countries(): i32 { return MAX_COUNTRIES }
 export function values_ptr(): usize { return changetype<usize>(values) }
+export function famine_totals_ptr(): usize {
+  let starting = 0.0
+  let difference = 0.0
+  for (let i = 0; i < countries; i++) {
+    const population = populationCounts[i]
+    famineTotals[i * 2] = famineBaseline[i] * population
+    famineTotals[i * 2 + 1] = values[i * METRICS + M.FamineConditions] * population
+    starting += famineTotals[i * 2]
+    difference += famineTotals[i * 2 + 1]
+  }
+  famineTotals[countries * 2] = starting
+  famineTotals[countries * 2 + 1] = difference
+  return changetype<usize>(famineTotals)
+}
 export function reference_ptr(): usize { return changetype<usize>(reference) }
 export function comparison_ptr(): usize {
   for (let i = 0; i <= countries; i++) {
@@ -117,6 +133,10 @@ export function set_population(i: i32, population: f64): void {
   totalStartingPopulation += starting - populationCounts[i]
   populationCounts[i] = starting
   livingPopulation[i] = starting
+}
+export function set_famine_baseline(i: i32, people: f64): void {
+  if (i < 0 || i >= countries) return
+  famineBaseline[i] = populationCounts[i] > 0 ? unit(people / populationCounts[i]) : 0
 }
 export function set_demography(i: i32, births: f64, deaths: f64): void {
   if (i < 0 || i >= countries) return
@@ -207,6 +227,7 @@ export function init(
     const vulnerability = 1 - profiles[i * 6]
     povertyBaseline[i] = 0.015 + 0.15 * vulnerability * vulnerability
     foodBaseline[i] = 0.025 + 0.18 * vulnerability * vulnerability
+    famineBaseline[i] = 0
     lifeBaseline[i] = 66 + 22 * profiles[i * 6]
     incomeBaseline[i] = 0.11 + 0.12 * profiles[i * 6 + 3]
     values[row + M.Bottom40] = incomeBaseline[i]
@@ -235,13 +256,15 @@ function world(): void {
     population += populationWeights[i]
   }
   for (let m = 0; m < METRICS; m++) {
+    const famineWeighted = m == M.FamineConditions && totalStartingPopulation > 0
     const perPerson = m >= M.Poverty && m < M.Deaths && population > 0
     let total = 0.0
     for (let i = 0; i < countries; i++) {
-      total += values[i * METRICS + m] * (perPerson ? populationWeights[i] : 1)
+      total += values[i * METRICS + m] * (famineWeighted ? populationCounts[i] : perPerson ? populationWeights[i] : 1)
     }
     if (m == M.Deaths) values[aggregate + m] = total
     else if (m == M.GDP && gdpTotal > 0) values[aggregate + m] = weightedGDP / gdpTotal
+    else if (famineWeighted) values[aggregate + m] = total / totalStartingPopulation
     else values[aggregate + m] = total / (perPerson ? population : <f64>countries)
   }
 }
@@ -366,13 +389,16 @@ export function step(): void {
       * (1 - 0.45 * adaptation) * (1 - foodBaseline[i]) - 0.16 * publicCapacity)
     const food = unit(foodBaseline[i] + foodChange) - foodBaseline[i]
     const sustainedFood = toward(values[row + M.FoodInsecurity], food, 120)
-    // Famine-like exposure is an AI-induced subset of people with food insecurity.
-    // Escalation requires a sustained shock and is easier where food access is fragile.
+    // Exposure can rise with disruption or fall as severe food insecurity recedes.
     const foodShock = max<f64>(0, sustainedFood - (0.045 - 0.020 * foodBaseline[i]))
     const disruption = max<f64>(0, war - 0.15) + 0.18 * nuclear
     const famineShock = foodShock * disruption * (1 - 0.65 * publicCapacity)
-    const famineTarget = min<f64>(unit(foodBaseline[i] + sustainedFood),
-      unit(impacts[M.FamineConditions] * famineShock))
+    const startingFamine = famineBaseline[i]
+    // A sustained five-percentage-point improvement can eliminate starting exposure in this scenario.
+    const recovery = startingFamine * unit(-sustainedFood / 0.05)
+    const famineWeight = impacts[M.FamineConditions]
+    const famineTarget = famineWeight == 0 ? 0 : min<f64>(unit(foodBaseline[i] + sustainedFood),
+      unit(startingFamine + famineWeight * (famineShock - recovery))) - startingFamine
     const famine = toward(values[row + M.FamineConditions], famineTarget, 180)
     const scenarioMortality = 0.018 * famine + 0.0009 * sustainedFood + 0.0006 * sustainedPoverty
       + 0.00018 * war + 0.00020 * hostile + 0.003 * nuclear - 0.00060 * physical
