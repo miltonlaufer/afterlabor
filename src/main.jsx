@@ -4,7 +4,7 @@ import { Provider as TooltipProvider } from '@radix-ui/react-tooltip'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
-import { baselineCount, countries, countryBaselines, countryCount, loadAtlas, regionValue } from './atlas'
+import { baselineCount, countries, countryBaselines, countryCount, prepareAtlas, regionValue } from './atlas'
 import Controls from './Controls'
 import { deathShareId, deathsId, defaultSpeed, displayValue, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
 import Readout from './Readout'
@@ -237,7 +237,7 @@ function App() {
   const [error, setError] = useState('')
   const baselinePending = startingObserved !== config.observed
   const ready = Boolean(frame) && !error
-  const horizon = Math.max(frame?.day ?? 0, simulationDays(start, config.endYear))
+  const horizon = Math.max(frame?.day ?? 0, simulationDays(start, config.endDate))
 
   useEffect(() => {
     const engine = new Worker(new URL('./simulation.worker.js', import.meta.url), { type: 'module' })
@@ -248,14 +248,14 @@ function App() {
     }
     engine.onerror = () => setError('The simulation worker could not start.')
     engine.postMessage({ type: 'initialize', runId: generation.current, config: presets.drift, reviewProviderReady: false,
-      horizon: simulationDays(startOfToday(), presets.drift.endYear), endpoint: aiEndpoint, baselines: countryBaselines })
+      horizon: simulationDays(startOfToday(), presets.drift.endDate), endpoint: aiEndpoint, baselines: countryBaselines })
     return () => engine.terminate()
   }, [])
 
   useEffect(() => {
     worker.current?.postMessage({
       type: 'configure', runId: generation.current, config, reviewProviderReady,
-      horizon: simulationDays(start, config.endYear),
+      horizon: simulationDays(start, config.endDate),
     })
   }, [config, start, reviewProviderReady])
 
@@ -289,7 +289,7 @@ function App() {
     setFrame(null)
     worker.current.postMessage({
       type: 'initialize', runId: generation.current, config, reviewProviderReady, baselines: countryBaselines, autoplay,
-      horizon: simulationDays(anchor, config.endYear), endpoint: aiEndpoint,
+      horizon: simulationDays(anchor, config.endDate), endpoint: aiEndpoint,
     })
   }
 
@@ -356,9 +356,10 @@ function App() {
         <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} />
         <div className="dashboard">
           <Controls config={config} country={country} preset={preset} change={change} changeImpact={changeImpact} baselinePending={baselinePending}
-            aiConnection={aiConnection} ready={ready} setPreset={(id, settings) => {
+            aiConnection={aiConnection} minimumEndDate={new Date(start + 86_400_000).toISOString().slice(0, 10)}
+            ready={ready} setPreset={(id, settings) => {
               setPreset(id)
-              setConfig((current) => ({ ...settings, aiAdaptive: current.aiAdaptive, endYear: current.endYear,
+              setConfig((current) => ({ ...settings, aiAdaptive: current.aiAdaptive, endDate: current.endDate,
                 hostileStory: current.hostileStory, regulationOverrides: current.regulationOverrides }))
             }} primaryAction={primaryAction} />
           <div className="map-column">
@@ -398,9 +399,8 @@ function App() {
   )
 }
 
-const root = createRoot(document.getElementById('root'))
-root.render(<main><p className="overline" role="status">Loading world map…</p></main>)
-loadAtlas().then(
-  () => root.render(<TooltipProvider delayDuration={230}><App /></TooltipProvider>),
-  (error) => root.render(<main><p className="error" role="alert">{error.message} Reload the page to retry.</p></main>),
-)
+export function mountAfterlabor(atlas) {
+  prepareAtlas(atlas)
+  createRoot(document.getElementById('root'))
+    .render(<TooltipProvider delayDuration={230}><App /></TooltipProvider>)
+}

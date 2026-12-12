@@ -13,6 +13,7 @@ const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.json': 'application/json; charset=utf-8',
+  '.bin': 'application/octet-stream',
   '.wasm': 'application/wasm',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',

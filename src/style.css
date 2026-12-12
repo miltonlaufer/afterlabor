@@ -223,6 +223,7 @@ h1 span { color: var(--green); }
 .equity-off-note { color: #ff6c77; }
 .seed-label { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 8px 0; }
 .seed-label input { min-width: 0; width: 98px; color: var(--green); background: #09110e; border: 1px solid var(--line); padding: 5px; }
+.seed-label input[type="date"] { width: 132px; color-scheme: dark; }
 .data-toggle { border: 1px solid var(--line); }
 .controls-footer { padding: 0 12px 12px; }
 .pending { font-size: 9px; color: var(--gold); margin: 1px 0 8px; }

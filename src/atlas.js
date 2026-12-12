@@ -1,6 +1,5 @@
 import { geoContains, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
-import atlasUrl from 'world-atlas/countries-50m.json?url&no-inline'
 import baselines from './baselines.json'
 import { metrics } from './config'
 
@@ -55,10 +54,7 @@ function regionMarker(geometry) {
   return best
 }
 
-export async function loadAtlas() {
-  const response = await fetch(atlasUrl)
-  if (!response.ok) throw new Error('The atlas geometry could not be loaded.')
-  const atlas = await response.json()
+export function prepareAtlas(atlas) {
   const features = feature(atlas, atlas.objects.countries).features
   const sorted = features.filter((item) => item.properties.name !== 'Antarctica')
     .sort((a, b) => a.properties.name.localeCompare(b.properties.name, 'en'))

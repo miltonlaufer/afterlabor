@@ -22,9 +22,34 @@
     <meta name="twitter:description" content="Explore possible AI futures in an interactive, speculative world simulation about work, health, and society." />
     <meta name="twitter:image" content="https://www.miltonlaufer.com.ar/afterlabor/assets/afterlabor-share-v1.jpg" />
     <meta name="twitter:image:alt" content="Afterlabor’s world map after about 11 simulated years, with GDP changes by region and markers for fictional events." />
+    <style>
+      body { margin: 0; background: #070e0d; }
+      .startup { min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 24px; color: #e2f1e9; font: 14px/1.5 ui-monospace, monospace; }
+      .startup-panel { width: min(100%, 340px); }
+      .startup-brand { color: #5bedbd; letter-spacing: .16em; font-weight: 600; }
+      .startup-panel h1 { font-size: 24px; margin: 10px 0 18px; letter-spacing: -.03em; }
+      .startup-state { display: flex; justify-content: space-between; gap: 12px; color: #afcec3; }
+      .startup-panel progress { display: block; width: 100%; height: 7px; margin-top: 10px; accent-color: #5bedbd; }
+      .startup-panel button { margin-top: 14px; padding: 6px 12px; border: 1px solid #4a9b80; color: #5bedbd; background: #10251e; font: inherit; }
+      .startup-panel [hidden] { display: none; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <main class="startup">
+        <div class="startup-panel">
+          <div class="startup-brand">AFTERLABOR</div>
+          <h1>Loading Afterlabor</h1>
+          <div class="startup-state">
+            <span id="startup-status" role="status">Starting…</span>
+            <span id="startup-percent" aria-hidden="true"></span>
+          </div>
+          <progress id="startup-progress" max="1" aria-label="Map download progress"></progress>
+          <button type="button" id="startup-retry" hidden>Try again</button>
+          <noscript>Afterlabor needs JavaScript to run.</noscript>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/startup.js"></script>
   </body>
 </html>

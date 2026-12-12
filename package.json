@@ -11,8 +11,9 @@
   },
   "scripts": {
     "wasm": "asc engine/model.ts --outFile src/model.wasm --runtime stub --noAssert --use abort= --optimize",
-    "dev": "npm run wasm && vite",
-    "build": "npm run wasm && vite build --base=./",
+    "prepare:atlas": "node scripts/prepare-atlas.mjs",
+    "dev": "npm run wasm && npm run prepare:atlas && vite",
+    "build": "npm run wasm && npm run prepare:atlas && vite build --base=./",
     "preview": "vite preview",
     "start": "node server/index.js",
     "start:php": "php -S 127.0.0.1:8080 -t dist",

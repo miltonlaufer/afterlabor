@@ -22,7 +22,7 @@ export const fiscalSettings = [
 ]
 
 const common = {
-  equity: false, aiAdaptive: true, hostileStory: false, regulationOverrides: {}, observed: true, delay: 1, endYear: 2100, safeguards: 80, seed: 7117,
+  equity: false, aiAdaptive: true, hostileStory: false, regulationOverrides: {}, observed: true, delay: 1, endDate: '2122-07-22', safeguards: 80, seed: 7117,
   levy: 6, payout: 3.5, cash: 70, warrant: 0.75, cap: 10, estate: 55, impacts: {},
 }
 
@@ -125,6 +125,6 @@ export function scenarioDate(start, day) {
   return dateFormat.format(start + day * 86_400_000)
 }
 
-export function simulationDays(start, endYear) {
-  return Math.max(1, (Date.UTC(endYear, 11, 31) - start) / 86_400_000)
+export function simulationDays(start, endDate) {
+  return Math.max(1, (Date.parse(`${endDate}T00:00:00Z`) - start) / 86_400_000)
 }

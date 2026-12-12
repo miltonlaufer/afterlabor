@@ -35,6 +35,7 @@ test('Node serves the compiled app and WebAssembly at the configured base path',
   await writeFile(join(distDirectory, 'index.html'), '<title>Afterlabor</title>')
   await writeFile(join(distDirectory, 'assets', 'model.wasm'), 'wasm')
   await writeFile(join(distDirectory, 'assets', 'afterlabor-share-v1.jpg'), 'image')
+  await writeFile(join(distDirectory, 'assets', 'atlas-map.bin'), 'map')
   await writeFile(join(distDirectory, 'adapt-weights.php'), '<?php echo "secret source";')
   const base = await listen(t, { distDirectory, basePath: '/afterlabor', env: {} })
   const root = await fetch(`${base}/afterlabor`, { redirect: 'manual' })
@@ -46,6 +47,9 @@ test('Node serves the compiled app and WebAssembly at the configured base path',
   const shareImage = await fetch(`${base}/afterlabor/assets/afterlabor-share-v1.jpg`, { method: 'HEAD' })
   assert.equal(shareImage.status, 200)
   assert.equal(shareImage.headers.get('content-type'), 'image/jpeg')
+  const atlas = await fetch(`${base}/afterlabor/assets/atlas-map.bin`)
+  assert.equal(atlas.headers.get('content-type'), 'application/octet-stream')
+  assert.equal(await atlas.text(), 'map')
   assert.equal((await fetch(`${base}/afterlabor/assets/missing.wasm`)).status, 404)
   const endpoint = await fetch(`${base}/afterlabor/adapt-weights.php`)
   assert.deepEqual(await endpoint.json(), {

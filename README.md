@@ -4,7 +4,7 @@
 
 **An atlas of possible AI futures.**
 
-Afterlabor is a speculative artwork about the social consequences of AI. Pick a scenario, change its assumptions, and watch a world map evolve one simulated day at a time. The simulation starts on the visitor’s local calendar date and runs through December 31, 2100 by default. Playback starts at 120 simulated days per second.
+Afterlabor is a speculative artwork about the social consequences of AI. Pick a scenario, change its assumptions, and watch a world map evolve one simulated day at a time. The simulation starts on the visitor’s local calendar date and runs through July 22, 2122 by default. Change the end date under **Advanced assumptions**. Playback starts at 120 simulated days per second.
 
 [Live simulation](https://www.miltonlaufer.com.ar/afterlabor/) · [Milton Läufer’s website](https://www.miltonlaufer.com.ar/) · [GitHub repository](https://github.com/miltonlaufer/afterlabor)
 
@@ -109,7 +109,7 @@ The **Sovereign equity comparison** adapts [Ashish Subedi’s Sovereign Equity A
 
 ## Architecture and data
 
-- [React, Vite, and the map UI](src/) render the controls, the Equal Earth choropleth, event glyphs, and regional readouts. Map geometry comes from Natural Earth via World Atlas.
+- [React, Vite, and the map UI](src/) render the controls, the Equal Earth choropleth, event glyphs, and regional readouts. At startup, the app downloads a compressed copy of the full Natural Earth geometry alongside the interface code. The loader shows download progress when the response includes its size, and the original World Atlas data is available as a fallback.
 - [The simulation worker](src/simulation.worker.js) advances one AssemblyScript engine compiled to WebAssembly, with four synchronized instances. These are the active policy path, its no-additional-AI control, the opposite policy path, and that policy’s own control.
 - [The engine](engine/model.ts) holds the daily transition, mortality, event, and comparison calculations. The backend relays annual weight reviews. The worker and engine run in the browser.
 - [World Bank baselines](src/baselines.json) bundle the most recent available observations in the 2019–2025 window for each input and mapped region. Missing starting indicators use synthetic defaults where applicable. Regions without population observations are omitted from absolute death totals.

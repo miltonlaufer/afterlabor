@@ -20,7 +20,7 @@ export function Slider({ label, tip, value, onChange, min = 0, max = 100, step =
   )
 }
 
-export default function Controls({ config, country, preset, setPreset, change, changeImpact, primaryAction, baselinePending, ready, aiConnection }) {
+export default function Controls({ config, country, preset, setPreset, change, changeImpact, primaryAction, baselinePending, ready, aiConnection, minimumEndDate }) {
   const update = (key) => (value) => change(key, value)
   const settingSlider = ({ key, ...setting }) => (
     <Slider key={key} {...setting} value={config[key]} onChange={update(key)} />
@@ -95,8 +95,12 @@ export default function Controls({ config, country, preset, setPreset, change, c
               <input type="checkbox" checked={config.hostileStory} onChange={(event) => update('hostileStory')(event.target.checked)} />
               <span className="switch" aria-hidden="true" />
             </label>
-            <Slider label="End year" min={new Date().getFullYear()} max={2200} suffix="" value={config.endYear}
-              tip="The simulation ends on December 31 of this year." onChange={update('endYear')} />
+            <label className="seed-label">End date
+              <input type="date" min={minimumEndDate} max="2200-12-31" required value={config.endDate}
+                onChange={(event) => {
+                  if (event.currentTarget.validity.valid) update('endDate')(event.currentTarget.value)
+                }} />
+            </label>
             <label className="seed-label">Scenario seed
               <input type="number" min="0" max="4294967295" value={config.seed}
                 onChange={(event) => update('seed')(Math.max(0, Math.min(4294967295, Math.trunc(Number(event.target.value)))))} />
