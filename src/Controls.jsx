@@ -73,13 +73,16 @@ export default function Controls({ config, country, preset, setPreset, change, c
         </label>
         {config.aiAdaptive && <p className="quiet-note" role="status">{aiConnection}</p>}
         <details className="settings-details">
-          <summary>Sovereign equity settings</summary>
+          <summary>Sovereign equity settings{!config.equity && <span className="settings-off"> · Off</span>}</summary>
           <div className="details-body">
-            <Slider label="Policy start after" value={config.delay} max={10} suffix=" yr" onChange={update('delay')} />
-            <Slider label="Fund safeguards" value={config.safeguards} onChange={update('safeguards')} />
-            {fiscalSettings.map(({ key, ...setting }) => (
-              <Slider key={key} {...setting} value={config[key]} onChange={update(key)} />
-            ))}
+            {!config.equity && <p className="quiet-note">Turn on Sovereign equity to use these settings.</p>}
+            <fieldset className="equity-fields" aria-label="Sovereign equity settings" disabled={!config.equity}>
+              <Slider label="Policy start after" value={config.delay} max={10} suffix=" yr" onChange={update('delay')} />
+              <Slider label="Fund safeguards" value={config.safeguards} onChange={update('safeguards')} />
+              {fiscalSettings.map(({ key, ...setting }) => (
+                <Slider key={key} {...setting} value={config[key]} onChange={update(key)} />
+              ))}
+            </fieldset>
             <p className="quiet-note">The commons receive {100 - config.cash}% of the payout. Annual payouts use a trailing five-year average.</p>
           </div>
         </details>

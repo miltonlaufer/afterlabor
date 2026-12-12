@@ -92,7 +92,9 @@ export async function reviewWeights(req, res, env, request) {
   if (req.method === 'GET') {
     const available = local ? await providerJson(request, `${ollama}/api/tags`, { timeout: 4000 }) : null
     const configured = local ? Array.isArray(available?.models) && available.models.some((entry) => entry?.name === model) : Boolean(key)
-    return json(res, 200, { configured, provider: local ? 'Ollama' : 'OpenAI', model })
+    const status = { configured, provider: local ? 'Ollama' : 'OpenAI', model }
+    if (!configured) status.reason = local ? 'ollama_model_unavailable' : 'provider_not_configured'
+    return json(res, 200, status)
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST required' }, { Allow: 'GET, POST' })
   if (req.headers['x-afterlabor'] !== 'weights-v1'

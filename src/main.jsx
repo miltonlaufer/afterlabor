@@ -154,6 +154,11 @@ const globalSignals = [[incomeShareId, 'World bottom 40% income share'], [3, 'Gl
 const humanSignals = [[21, 'Poverty Δ'], [25, 'Famine Δ'], [deathsId, 'Total deaths since day zero']]
 const deathCountFormat = { unit: 'people' }
 const aiEndpoint = new URL('adapt-weights.php', document.baseURI).href
+const unavailableReview = {
+  php_curl_unavailable: 'This host needs the PHP cURL extension.',
+  ollama_model_unavailable: 'The server could not reach the configured Ollama model.',
+  provider_not_configured: 'This host has no AI provider configured.',
+}
 
 function HumanOutcomes({ country, frame, metric, selectMetric }) {
   const region = countries[country]?.name ?? 'World aggregate'
@@ -270,7 +275,7 @@ function App() {
         const available = status.configured === true
         setReviewProviderReady(available)
         setAiConnection(available ? `${provider} · ${status.model ?? 'model'} ready for yearly reviews.`
-          : `AI reviews unavailable. ${provider} is unconfigured or unavailable on this host.`)
+          : `AI reviews unavailable. ${unavailableReview[status.reason] ?? `${provider} is unavailable on this host.`}`)
       })
       .catch(() => { if (!request.signal.aborted) setAiConnection('AI review backend unavailable at this URL.') })
     return () => request.abort()

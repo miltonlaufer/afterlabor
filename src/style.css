@@ -215,6 +215,10 @@ h1 span { color: var(--green); }
 .settings-details summary { padding: 9px 0; cursor: pointer; color: #a9cabd; }
 .settings-details summary::marker { color: var(--green); }
 .details-body { padding: 4px 0 8px; }
+.settings-off { color: var(--muted); }
+.equity-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.equity-fields:disabled { opacity: .6; }
+.equity-fields:disabled input { cursor: default; }
 .quiet-note { font-size: 9px; color: var(--muted); line-height: 1.55; margin: 1px 0 10px; }
 .seed-label { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 8px 0; }
 .seed-label input { min-width: 0; width: 98px; color: var(--green); background: #09110e; border: 1px solid var(--line); padding: 5px; }

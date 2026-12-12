@@ -44,7 +44,9 @@ test('Node serves the compiled app and WebAssembly at the configured base path',
   assert.equal(await wasm.text(), 'wasm')
   assert.equal((await fetch(`${base}/afterlabor/assets/missing.wasm`)).status, 404)
   const endpoint = await fetch(`${base}/afterlabor/adapt-weights.php`)
-  assert.deepEqual(await endpoint.json(), { configured: false, provider: 'OpenAI', model: 'gpt-4.1-mini' })
+  assert.deepEqual(await endpoint.json(), {
+    configured: false, provider: 'OpenAI', model: 'gpt-4.1-mini', reason: 'provider_not_configured',
+  })
 })
 
 test('Node enforces the request limits and reports a missing provider', async (t) => {

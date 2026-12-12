@@ -112,7 +112,8 @@ function afterlabor_adapt_weights()
     $local = !$key && $ollama !== '';
     $model = $local ? (getenv('AFTERLABOR_OLLAMA_MODEL') ?: 'qwen2.5:0.5b')
         : (getenv('AFTERLABOR_OPENAI_MODEL') ?: 'gpt-4.1-mini');
-    $configured = function_exists('curl_init') && ($key || $local);
+    $hasCurl = function_exists('curl_init');
+    $configured = $hasCurl && ($key || $local);
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if ($configured && $local) {
             $available = afterlabor_request($ollama . '/api/tags', null, '', 4);
@@ -123,9 +124,14 @@ function afterlabor_adapt_weights()
                 }
             }
         }
-        return afterlabor_reply(200, array(
+        $status = array(
             'configured' => $configured, 'provider' => $local ? 'Ollama' : 'OpenAI', 'model' => $model,
-        ));
+        );
+        if (!$configured) {
+            $status['reason'] = !$hasCurl ? 'php_curl_unavailable'
+                : ($local ? 'ollama_model_unavailable' : 'provider_not_configured');
+        }
+        return afterlabor_reply(200, $status);
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Allow: GET, POST');
@@ -168,7 +174,8 @@ function afterlabor_adapt_weights()
     }
 
     if (!$configured) {
-        return afterlabor_reply(503, array('error' => 'No AI review provider is configured.'));
+        return afterlabor_reply(503, array('error' => $hasCurl ? 'No AI review provider is configured.'
+            : 'The PHP cURL extension is unavailable.'));
     }
 
     $properties = array();
