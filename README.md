@@ -1,5 +1,7 @@
 # Afterlabor
 
+![Afterlabor’s world map after about 11 simulated years, showing GDP changes by region and markers for fictional events.](public/assets/afterlabor-share-v1.jpg)
+
 **An atlas of possible AI futures.**
 
 Afterlabor is a speculative artwork about the social consequences of AI. Pick a scenario, change its assumptions, and watch a world map evolve one simulated day at a time. The simulation starts on the visitor’s local calendar date and runs through December 31, 2100 by default. Playback starts at 120 simulated days per second.
