@@ -79,7 +79,7 @@ A `GET` to `adapt-weights.php` reports whether a provider is configured. Once th
 
 Each response proposes signed changes of up to 10% of each starting weight. The worker bounds effective sensitivities to 50%–150% of the starting weight, within the engine’s 0%–200% range. A starting weight of zero stays at zero. Playback continues during the request. The worker keeps one review in flight and queues only the most recent checkpoint. A successful adjustment affects future days, and failed requests leave the weights as they were. Restarting restores the configured starting weights.
 
-The **AI weight reviews** panel lists review outcomes and lets you download the snapshots, model identifier, proposed changes, and effective dates. Disable reviews for repeatable comparisons with the same seed and the same sequence of settings. With reviews enabled, both the model’s response and its timing can affect the run.
+The **AI weight reviews** panel shows the five most recent reviews below Scenario Dispatches. The full download includes snapshots, model identifiers, proposed changes, and effective dates. Disable reviews for repeatable comparisons with the same seed and the same sequence of settings. With reviews enabled, both the model’s response and its timing can affect the run.
 
 ## Use the map
 

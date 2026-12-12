@@ -130,7 +130,7 @@ function WeightReviews({ frame, start, horizon }) {
       {!frame?.reviewDay && !frame?.queuedReviewDay && frame?.adaptive !== false && <p className="empty-events">{next < horizon
         ? `Next review on day ${next.toLocaleString('en-US')} · ${scenarioDate(start, next)}`
         : 'No further checkpoints before the end of this run.'}</p>}
-      {[...reviews].reverse().map(({ day, message, applied, reviewer, effectiveDay }) => (
+      {reviews.slice(-5).reverse().map(({ day, message, applied, reviewer, effectiveDay }) => (
         <details className="review-entry" key={day}>
           <summary>
             <span>Year {day / 365} · {scenarioDate(start, day)}{reviewer ? ` · ${reviewer}` : ''}</span>
@@ -381,9 +381,9 @@ function App() {
               })}
             </div>
             <EquityComparison country={country} frame={frame} equity={config.equity} delay={config.delay} />
-            {(config.aiAdaptive || Boolean(frame?.reviews?.length)) && <WeightReviews frame={frame} start={start} horizon={horizon} />}
             <Dispatches events={frame?.events ?? []} start={start}
               choose={(region, lens) => { setCountry(region); setMetric(lens) }} />
+            {(config.aiAdaptive || Boolean(frame?.reviews?.length)) && <WeightReviews frame={frame} start={start} horizon={horizon} />}
           </div>
           <Readout country={country} frame={frame} metric={metric} selectMetric={setMetric} />
         </div>
