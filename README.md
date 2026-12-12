@@ -73,7 +73,7 @@ AFTERLABOR_OLLAMA_URL=http://127.0.0.1:11434 \
 AFTERLABOR_OLLAMA_MODEL=qwen2.5:0.5b npm start
 ```
 
-A `GET` to `adapt-weights.php` reports whether a provider is configured. The worker sends a same-origin `POST` with `X-Afterlabor: weights-v1` and JSON on each 365-day anniversary with time remaining in the run. The request contains the current and previous **simulated world aggregates**, current weights, the model year, and the equity setting. It contains no country-level rows or user-entered text. If you connect a paid provider to a public demo, enforce access controls or request quotas on the endpoint at the server or proxy.
+A `GET` to `adapt-weights.php` reports whether a provider is configured. Once the check succeeds, the worker sends a same-origin `POST` with `X-Afterlabor: weights-v1` and JSON on each 365-day anniversary with time remaining in the run. When no provider is available, playback continues without annual requests. The request contains the current and previous **simulated world aggregates**, current weights, the model year, and the equity setting. It contains no country-level rows or user-entered text. If you connect a paid provider to a public demo, enforce access controls or request quotas on the endpoint at the server or proxy.
 
 Each response proposes signed changes of up to 10% of each starting weight. The worker bounds effective sensitivities to 50%–150% of the starting weight, within the engine’s 0%–200% range. A starting weight of zero stays at zero. Playback continues during the request. The worker keeps one review in flight and queues only the most recent checkpoint. A successful adjustment affects future days, and failed requests leave the weights as they were. Restarting restores the configured starting weights.
 

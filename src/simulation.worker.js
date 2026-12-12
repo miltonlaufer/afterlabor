@@ -179,7 +179,7 @@ function dynamics(config, { withoutAI, otherPolicy }) {
     config.extreme / 100, config.delay / 10, config.safeguards / 100]
 }
 
-function applyConfig(config, nextHorizon) {
+function applyConfig(config, nextHorizon, reviewProviderReady) {
   horizon = nextHorizon
   const rules = [config.brake, config.domestic, config.international, config.concentration,
     config.education, config.health]
@@ -200,8 +200,9 @@ function applyConfig(config, nextHorizon) {
       review?.edited.add(id)
     }
   }
-  if (config.aiAdaptive && !adaptive) previousSnapshot = worldSnapshot()
-  adaptive = Boolean(config.aiAdaptive)
+  const shouldReview = config.aiAdaptive && reviewProviderReady
+  if (shouldReview && !adaptive) previousSnapshot = worldSnapshot()
+  adaptive = Boolean(shouldReview)
   currentConfig = config
   if (!adaptive || model.day() >= horizon) discardReviews()
   if (model.day() >= horizon) stop()
@@ -223,7 +224,7 @@ self.onmessage = async ({ data }) => {
       for (const path of paths) path.engine.init(count, ...dynamics(config, path))
       currentConfig = null
       originalWeights = {}
-      applyConfig(config, data.horizon)
+      applyConfig(config, data.horizon, data.reviewProviderReady)
       for (const { engine } of paths) {
         baselines.forEach(([internet, industry, services, gdp, poverty, food, life, income, population, births, deaths], i) => {
           if (config.observed) {
@@ -243,7 +244,7 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === 'speed') {
       rate = data.value
     } else if (data.runId === runId) {
-      if (data.type === 'configure') applyConfig(data.config, data.horizon)
+      if (data.type === 'configure') applyConfig(data.config, data.horizon, data.reviewProviderReady)
       if (data.type === 'play') play()
       if (data.type === 'pause') stop()
       if (data.type === 'step') {

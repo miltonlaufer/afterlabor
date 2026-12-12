@@ -126,6 +126,7 @@ function WeightReviews({ frame, start, horizon }) {
       </div>
       {frame?.reviewDay && <p className="empty-events" role="status">Reviewing year {frame.reviewDay / 365} in the background.</p>}
       {frame?.queuedReviewDay && <p className="empty-events">Year {frame.queuedReviewDay / 365} is queued for the next review.</p>}
+      {frame?.adaptive === false && !reviews.length && <p className="empty-events">Annual reviews are waiting for an available AI provider.</p>}
       {!frame?.reviewDay && !frame?.queuedReviewDay && frame?.adaptive !== false && <p className="empty-events">{next < horizon
         ? `Next review on day ${next.toLocaleString('en-US')} · ${scenarioDate(start, next)}`
         : 'No further checkpoints before the end of this run.'}</p>}
@@ -227,6 +228,7 @@ function App() {
   const [country, setCountry] = useState(countryCount)
   const [metric, setMetric] = useState(26)
   const [aiConnection, setAiConnection] = useState('')
+  const [reviewProviderReady, setReviewProviderReady] = useState(false)
   const [error, setError] = useState('')
   const baselinePending = startingObserved !== config.observed
   const ready = Boolean(frame) && !error
@@ -240,19 +242,20 @@ function App() {
       else if (data.runId === generation.current) setFrame(data)
     }
     engine.onerror = () => setError('The simulation worker could not start.')
-    engine.postMessage({ type: 'initialize', runId: generation.current, config: presets.drift,
+    engine.postMessage({ type: 'initialize', runId: generation.current, config: presets.drift, reviewProviderReady: false,
       horizon: simulationDays(startOfToday(), presets.drift.endYear), endpoint: aiEndpoint, baselines: countryBaselines })
     return () => engine.terminate()
   }, [])
 
   useEffect(() => {
     worker.current?.postMessage({
-      type: 'configure', runId: generation.current, config,
+      type: 'configure', runId: generation.current, config, reviewProviderReady,
       horizon: simulationDays(start, config.endYear),
     })
-  }, [config, start])
+  }, [config, start, reviewProviderReady])
 
   useEffect(() => {
+    setReviewProviderReady(false)
     if (!config.aiAdaptive) return
     const request = new AbortController()
     setAiConnection('Checking review backend…')
@@ -264,8 +267,10 @@ function App() {
         const status = await response.json()
         if (request.signal.aborted) return
         const provider = status.provider ?? 'AI provider'
-        setAiConnection(status.configured ? `${provider} · ${status.model ?? 'model'} ready for yearly reviews.`
-          : `Review backend reachable. ${provider} is unavailable.`)
+        const available = status.configured === true
+        setReviewProviderReady(available)
+        setAiConnection(available ? `${provider} · ${status.model ?? 'model'} ready for yearly reviews.`
+          : `AI reviews unavailable. ${provider} is unconfigured or unavailable on this host.`)
       })
       .catch(() => { if (!request.signal.aborted) setAiConnection('AI review backend unavailable at this URL.') })
     return () => request.abort()
@@ -278,7 +283,7 @@ function App() {
     setStartingObserved(config.observed)
     setFrame(null)
     worker.current.postMessage({
-      type: 'initialize', runId: generation.current, config, baselines: countryBaselines, autoplay,
+      type: 'initialize', runId: generation.current, config, reviewProviderReady, baselines: countryBaselines, autoplay,
       horizon: simulationDays(anchor, config.endYear), endpoint: aiEndpoint,
     })
   }
