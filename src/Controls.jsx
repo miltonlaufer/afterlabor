@@ -75,7 +75,7 @@ export default function Controls({ config, country, preset, setPreset, change, c
         <details className="settings-details">
           <summary>Sovereign equity settings{!config.equity && <span className="settings-off"> · Off</span>}</summary>
           <div className="details-body">
-            {!config.equity && <p className="quiet-note">Turn on Sovereign equity to use these settings.</p>}
+            {!config.equity && <p className="quiet-note equity-off-note">Turn on Sovereign equity to use these settings.</p>}
             <fieldset className="equity-fields" aria-label="Sovereign equity settings" disabled={!config.equity}>
               <Slider label="Policy start after" value={config.delay} max={10} suffix=" yr" onChange={update('delay')} />
               <Slider label="Fund safeguards" value={config.safeguards} onChange={update('safeguards')} />
