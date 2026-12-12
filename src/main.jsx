@@ -355,6 +355,7 @@ function App() {
           start={start} send={send} reset={() => startRun(false)} restart={() => startRun(true)} />
         <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} />
         <div className="dashboard">
+          <WorldMap frame={frame} start={start} metric={metric} country={country} selectMetric={setMetric} selectCountry={setCountry} />
           <Controls config={config} country={country} preset={preset} change={change} changeImpact={changeImpact} baselinePending={baselinePending}
             aiConnection={aiConnection} minimumEndDate={new Date(start + 86_400_000).toISOString().slice(0, 10)}
             ready={ready} setPreset={(id, settings) => {
@@ -363,7 +364,6 @@ function App() {
                 hostileStory: current.hostileStory, regulationOverrides: current.regulationOverrides }))
             }} primaryAction={primaryAction} />
           <div className="map-column">
-            <WorldMap frame={frame} start={start} metric={metric} country={country} selectMetric={setMetric} selectCountry={setCountry} />
             <div className="world-signals" aria-label="Global indicators">
               {globalSignals.map(([id, label]) => {
                 const current = regionValue(frame, countryCount, id)
