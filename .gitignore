@@ -1,0 +1,6 @@
+node_modules/
+src/model.wasm
+dist/
+.env
+.env.*
+!.env.example
