@@ -186,7 +186,7 @@ function HumanOutcomes({ country, frame, metric, selectMetric }) {
                 {isDeaths ? available && (
                   <>
                     <small>Without additional AI <b>{displayValue(frame.deathTotals[country * 2 + 1], deathCountFormat)}</b></small>
-                    <small>Difference <b className="death-difference">{displayValue(value, metrics[id])}</b>
+                    <small className="death-comparison">Difference <b className="death-difference">{displayValue(value, metrics[id])}</b>
                       {' · '}{displayValue(share, metrics[deathShareId])} of starting population</small>
                   </>
                 ) : <small>Percentage points since day zero</small>}

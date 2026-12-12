@@ -356,6 +356,13 @@ progress::-moz-progress-bar { background: var(--green); }
 .human-outcomes button small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
 .death-summary strong, .death-summary small b { color: var(--ink); }
 .death-summary small b { white-space: nowrap; }
+.human-outcomes .death-comparison {
+  margin-top: 5px;
+  padding: 3px 6px;
+  border-left: 2px solid #4a9b80;
+  background: #122a23;
+  color: var(--ink);
+}
 .deaths-share { display: inline; color: inherit; font-size: .75em; white-space: nowrap; }
 .equity-comparison { padding: 8px 10px; }
 .equity-comparison summary { color: var(--green); cursor: pointer; font-size: 11px; }

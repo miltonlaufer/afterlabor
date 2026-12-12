@@ -105,9 +105,22 @@ function afterlabor_request($url, $payload = null, $key = '', $timeout = 42)
     return $status === 200 && is_string($response) ? json_decode($response, true) : null;
 }
 
-function afterlabor_adapt_weights()
+function afterlabor_openai_key()
 {
     $key = getenv('AFTERLABOR_OPENAI_API_KEY');
+    if ($key) return $key;
+
+    $documentRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
+    if (!$documentRoot || dirname($documentRoot) === $documentRoot) return '';
+    $file = dirname($documentRoot) . '/.config/afterlabor/openai-api-key';
+    if (!is_readable($file) || !is_file($file)) return '';
+    $stored = file_get_contents($file, false, null, 0, 4096);
+    return is_string($stored) && preg_match('/^sk-[A-Za-z0-9_-]+$/D', trim($stored)) ? trim($stored) : '';
+}
+
+function afterlabor_adapt_weights()
+{
+    $key = afterlabor_openai_key();
     $ollama = rtrim((string) getenv('AFTERLABOR_OLLAMA_URL'), '/');
     $local = !$key && $ollama !== '';
     $model = $local ? (getenv('AFTERLABOR_OLLAMA_MODEL') ?: 'qwen2.5:0.5b')

@@ -66,6 +66,8 @@ Set provider variables in the backend process environment. The browser never rec
 | `AFTERLABOR_OLLAMA_URL` | PHP and Node.js | Base URL of an Ollama server reachable from the backend. |
 | `AFTERLABOR_OLLAMA_MODEL` | PHP and Node.js | Installed Ollama model tag. Defaults to `qwen2.5:0.5b`. |
 
+On PHP hosting that cannot set process environment variables, place the OpenAI key in `.config/afterlabor/openai-api-key` under the document root’s parent directory. For example, with `~/public_html` as the document root, use `~/.config/afterlabor/openai-api-key`. Use permissions `0700` for the Afterlabor configuration directory and `0600` for the key file. The PHP process must be able to read it. An environment variable takes precedence over the file.
+
 For example, with Ollama running locally and the model installed, start the Node.js backend as follows. The same variables work with `npm run start:php`.
 
 ```sh
