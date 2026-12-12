@@ -5,7 +5,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
 import { baselineCount, countries, countryBaselines, countryCount, prepareAtlas, regionValue } from './atlas'
-import Controls from './Controls'
+import Controls, { SimulationAction } from './Controls'
 import { deathShareId, deathsId, defaultSpeed, displayValue, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
 import Readout from './Readout'
 import { datasets, research } from './sources'
@@ -355,6 +355,7 @@ function App() {
           start={start} send={send} reset={() => startRun(false)} restart={() => startRun(true)} />
         <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} />
         <div className="dashboard">
+          <div className="mobile-simulation-action"><SimulationAction action={primaryAction} ready={ready} /></div>
           <WorldMap frame={frame} start={start} metric={metric} country={country} selectMetric={setMetric} selectCountry={setCountry} />
           <Controls config={config} country={country} preset={preset} change={change} changeImpact={changeImpact} baselinePending={baselinePending}
             aiConnection={aiConnection} minimumEndDate={new Date(start + 86_400_000).toISOString().slice(0, 10)}

@@ -20,6 +20,14 @@ export function Slider({ label, tip, value, onChange, min = 0, max = 100, step =
   )
 }
 
+export function SimulationAction({ action, ready }) {
+  return (
+    <button className="primary" data-action={action.kind} type="button" onClick={action.activate} disabled={!ready}>
+      <span aria-hidden="true">{action.kind === 'pause' ? 'Ⅱ' : '▶'}</span> {action.label}
+    </button>
+  )
+}
+
 export default function Controls({ config, country, preset, setPreset, change, changeImpact, primaryAction, baselinePending, ready, aiConnection, minimumEndDate }) {
   const update = (key) => (value) => change(key, value)
   const settingSlider = ({ key, ...setting }) => (
@@ -125,10 +133,7 @@ export default function Controls({ config, country, preset, setPreset, change, c
       </div>
       <div className="controls-footer">
         {baselinePending && <p className="pending">Starting data will change on reset or restart.</p>}
-        <button className="primary" data-action={primaryAction.kind} type="button"
-          onClick={primaryAction.activate} disabled={!ready}>
-          <span aria-hidden="true">{primaryAction.kind === 'pause' ? 'Ⅱ' : '▶'}</span> {primaryAction.label}
-        </button>
+        <SimulationAction action={primaryAction} ready={ready} />
       </div>
     </aside>
   )

@@ -237,6 +237,7 @@ h1 span { color: var(--green); }
 .seed-label input[type="date"] { width: 132px; color-scheme: dark; }
 .data-toggle { border: 1px solid var(--line); }
 .controls-footer { padding: 0 12px 12px; }
+.mobile-simulation-action { display: none; }
 .pending { font-size: 9px; color: var(--gold); margin: 1px 0 8px; }
 .primary {
   width: 100%;
@@ -516,6 +517,8 @@ progress::-moz-progress-bar { background: var(--green); }
   .date-display > span { flex-direction: column; align-items: start; gap: 1px; }
   .date-display time { font-size: 18px; }
   .dashboard { display: flex; flex-direction: column; align-items: stretch; }
+  .mobile-simulation-action { display: block; }
+  .controls-footer > .primary, .controls-footer:not(:has(.pending)) { display: none; }
   .controls-body > .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 9px; }
   .map-tools { gap: 6px; padding: 6px; }
   .map-tools label { width: 50%; }
