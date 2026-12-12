@@ -46,11 +46,13 @@ export default function Controls({ config, country, preset, setPreset, change, c
       <div className="panel-heading"><h2>Scenario inputs</h2><span className="heading-symbol" aria-hidden="true">⌁</span></div>
       <div className="controls-body">
         <fieldset className="preset-set">
-          <legend>Starting scenario</legend>
+          <legend>{preset ? 'Starting scenario' : 'Starting scenario · Custom'}</legend>
           <div className="presets">
             {scenarioOptions.map(({ id, name, tip }) => (
               <Tooltip key={id} text={tip}>
-                <button type="button" aria-pressed={preset === id} onClick={() => setPreset(id, presets[id])}>{name}</button>
+                <button type="button" aria-pressed={preset === id} onClick={() => setPreset(id, presets[id])}>
+                  {preset === id && <span className="preset-marker" aria-hidden="true">✓</span>}{name}
+                </button>
               </Tooltip>
             ))}
           </div>

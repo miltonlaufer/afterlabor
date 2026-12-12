@@ -295,7 +295,7 @@ function App() {
 
   function change(key, value) {
     setConfig((current) => ({ ...current, [key]: value }))
-    if (key !== 'aiAdaptive') setPreset(null)
+    setPreset(null)
   }
 
   function changeImpact(id, value) {
