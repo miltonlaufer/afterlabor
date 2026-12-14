@@ -11,7 +11,7 @@ function decode(text) {
 }
 
 function valid(row) {
-  return row?.version === trendVersion && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
+  return [1, trendVersion].includes(row?.version) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
     && typeof row.run === 'string' && /^[a-f0-9]{32}$/.test(row.run)
     && Number.isInteger(row.year) && row.year >= trendInterval && row.year <= 200 && row.year % trendInterval === 0
     && typeof row.adjusted === 'boolean' && Array.isArray(row.values) && row.values.length === metrics.length
@@ -29,7 +29,7 @@ async function summarize(path, preset) {
     const lines = createInterface({ input: createReadStream(path), crlfDelay: Infinity })
     for await (const line of lines) {
       const row = decode(line)
-      if (!valid(row) || row.preset !== preset) continue
+      if (!valid(row) || row.preset !== preset || row.version !== trendVersion) continue
       const sample = checkpoints.get(row.year) ?? { runs: new Set(), adjustedSamples: 0, sums: Array(metrics.length).fill(0) }
       if (sample.runs.has(row.run)) continue
       sample.runs.add(row.run)
@@ -48,7 +48,7 @@ async function summarize(path, preset) {
 
 export async function presetTrends(req, res, env) {
   const directory = env.AFTERLABOR_TRENDS_DIRECTORY || join(homedir(), '.config', 'afterlabor', 'trends')
-  const log = id => join(directory, `v${trendVersion}-${id}.jsonl`)
+  const log = (id, version = trendVersion) => join(directory, `v${version}-${id}.jsonl`)
   if (req.method === 'GET') {
     const rows = await Promise.all(Object.keys(presetLabels).map(async id => [id, await summarize(log(id), id)]))
     return json(res, 200, { intervalYears: trendInterval, scenarios: Object.fromEntries(rows) })
@@ -73,7 +73,7 @@ export async function presetTrends(req, res, env) {
   const { version, preset, run, year, adjusted, values } = row
   try {
     await mkdir(directory, { recursive: true, mode: 0o700 })
-    await appendFile(log(preset), JSON.stringify({ version, preset, run, year, adjusted, values }) + '\n', { mode: 0o600 })
+    await appendFile(log(preset, version), JSON.stringify({ version, preset, run, year, adjusted, values }) + '\n', { mode: 0o600 })
   } catch {
     return json(res, 503, { error: 'Trend storage is unavailable' })
   }

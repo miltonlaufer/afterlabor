@@ -1,6 +1,6 @@
 <?php
 // Compatible with the legacy PHP host. Store snapshots outside the document root.
-const TRENDS_VERSION = 1;
+const TRENDS_VERSION = 2;
 const TRENDS_INTERVAL = 5;
 const TRENDS_METRICS = 28;
 
@@ -15,7 +15,7 @@ function trends_reply($status, $value)
 function trends_valid($row, $presets)
 {
     if (!is_array($row) || !isset($row['version'], $row['preset'], $row['run'], $row['year'], $row['adjusted'], $row['values'])
-        || $row['version'] !== TRENDS_VERSION || !in_array($row['preset'], $presets, true)
+        || !in_array($row['version'], array(1, TRENDS_VERSION), true) || !in_array($row['preset'], $presets, true)
         || !is_string($row['run']) || !preg_match('/^[a-f0-9]{32}$/D', $row['run'])
         || !is_int($row['year']) || $row['year'] < TRENDS_INTERVAL || $row['year'] > 200 || $row['year'] % TRENDS_INTERVAL !== 0
         || !is_bool($row['adjusted']) || !is_array($row['values']) || array_keys($row['values']) !== range(0, TRENDS_METRICS - 1)) return false;
@@ -39,7 +39,7 @@ function trends_summarize($file, $preset, $presets)
     $years = array();
     while (($line = fgets($stream, 4097)) !== false) {
         $row = json_decode($line, true);
-        if (!trends_valid($row, $presets) || $row['preset'] !== $preset) continue;
+        if (!trends_valid($row, $presets) || $row['preset'] !== $preset || $row['version'] !== TRENDS_VERSION) continue;
         $year = $row['year'];
         if (!isset($years[$year])) {
             $years[$year] = array('runs' => array(), 'adjusted' => 0, 'sums' => array_fill(0, TRENDS_METRICS, 0));
@@ -71,11 +71,11 @@ function afterlabor_preset_trends()
         if (!$root || dirname($root) === $root) return trends_reply(503, array('error' => 'Trend storage is unavailable'));
         $directory = dirname($root) . '/.config/afterlabor/trends';
     }
-    $prefix = rtrim($directory, '/') . '/v' . TRENDS_VERSION . '-';
+    $prefix = rtrim($directory, '/') . '/v';
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $scenarios = array();
         foreach ($presets as $preset) {
-            $scenarios[$preset] = trends_summarize($prefix . $preset . '.jsonl', $preset, $presets);
+            $scenarios[$preset] = trends_summarize($prefix . TRENDS_VERSION . '-' . $preset . '.jsonl', $preset, $presets);
             if ($scenarios[$preset] === null) return trends_reply(503, array('error' => 'Trend storage is unavailable'));
         }
         return trends_reply(200, array('intervalYears' => TRENDS_INTERVAL, 'scenarios' => $scenarios));
@@ -97,7 +97,7 @@ function afterlabor_preset_trends()
     if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
         return trends_reply(503, array('error' => 'Trend storage is unavailable'));
     }
-    $file = $prefix . $record['preset'] . '.jsonl';
+    $file = $prefix . $record['version'] . '-' . $record['preset'] . '.jsonl';
     $mask = umask(0077);
     $line = json_encode($record) . "\n";
     $written = @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);

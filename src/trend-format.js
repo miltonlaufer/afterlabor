@@ -1,7 +1,7 @@
 import { presets } from './config.js'
 
 export const trendInterval = 5
-export const trendVersion = 1
+export const trendVersion = 2
 export const presetLabels = { drift: 'Current', rush: 'Rush', compact: 'Coordinated' }
 
 export function trackPreset(id, config, previous = null, started = false) {

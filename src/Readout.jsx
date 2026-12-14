@@ -1,5 +1,6 @@
 import { countries, regionValue } from './atlas'
-import { deathShareId, deathsId, displayValue, groups, incomeShareComparison, incomeShareId, metrics } from './config'
+import { concentrationId, deathShareId, deathsId, displayValue, groups, incomeShareComparison, incomeShareId, metrics } from './config'
+import { concentrationComparison } from './concentration'
 import Tooltip from './Tooltip'
 
 export default function Readout({ country, frame, metric, selectMetric }) {
@@ -21,6 +22,7 @@ export default function Readout({ country, frame, metric, selectMetric }) {
               const width = Math.min(100, Math.abs(value || 0) * 100 / item.range)
               const shareChange = id === incomeShareId ? regionValue(frame, country, id, 'changes') : undefined
               const share = Number.isFinite(shareChange) ? incomeShareComparison(value, shareChange) : null
+              const concentration = id === concentrationId ? concentrationComparison(value, regionValue(frame, country, id, 'changes')) : null
               const alert = item.tone === 'harm' ? !item.signed || value > 0 : value < 0
               const tone = alert ? value < 0 ? 'negative' : 'warn' : ''
               const shareOfDeaths = id === deathsId ? regionValue(frame, country, deathShareId) : undefined
@@ -31,7 +33,7 @@ export default function Readout({ country, frame, metric, selectMetric }) {
               return (
                 <Tooltip key={id} text={tip}>
                   <button className={`metric ${tone}`} type="button" aria-pressed={metric === id}
-                    style={{ '--metric-fill': `${width}%` }} onClick={() => selectMetric(id)}>
+                    style={{ '--metric-fill': `${width}%`, '--concentration-color': concentration?.color }} onClick={() => selectMetric(id)}>
                     <span className="metric-line"><span>{item.label}</span><strong>{displayValue(value, item)}
                       {Number.isFinite(shareOfDeaths) && <small className="deaths-share"> ({displayValue(shareOfDeaths, metrics[deathShareId])})</small>}
                     </strong></span>

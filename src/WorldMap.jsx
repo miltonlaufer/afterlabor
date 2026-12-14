@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { antarctica, countries, countryCount, graticule, height, ocean, regionValue, width } from './atlas'
 import { concentrationId, displayValue, incomeShareId, metrics, scenarioDate } from './config'
 import { mapScale } from './mapScale'
+import { concentrationComparison } from './concentration'
 import Tooltip from './Tooltip'
 
 const eventWindow = 180
@@ -100,6 +101,8 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
   }
   const readoutIds = [...new Set([metric, concentrationId, 3, 13, 5, 12])].filter((id) => id >= 0).slice(0, 6)
   const readoutIndex = focused?.index ?? countryCount
+  const concentration = concentrationComparison(value(readoutIndex, concentrationId),
+    regionValue(frame, readoutIndex, concentrationId, 'changes'))
   const focusedEventDay = hoverEvent && recent(hoverEvent.region, hoverEvent.kind)
   const legendUnit = fillLens.unit === 'index' ? 'index' : fillLens.unit === 'points' ? 'pts' : ''
 
@@ -353,7 +356,8 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
           {focusedEventDay > 0 && <span className="event-summary">{metrics[hoverEvent.kind].event} · {scenarioDate(start, focusedEventDay)}</span>}
         </div>
         <dl>{readoutIds.map((id) => <div key={id}>
-          <dt>{metrics[id].label}</dt><dd>{displayValue(value(readoutIndex, id), metrics[id])}</dd>
+          <dt>{metrics[id].label}</dt><dd style={id === concentrationId && concentration ? { color: concentration.color } : undefined}>
+            {displayValue(value(readoutIndex, id), metrics[id])}</dd>
         </div>)}</dl>
       </div>
     </section>

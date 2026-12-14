@@ -8,6 +8,7 @@ import { baselineCount, countries, countryBaselines, countryCount, prepareAtlas,
 import Controls, { SimulationAction } from './Controls'
 import { concentrationId, deathShareId, deathsId, defaultSpeed, displayValue, famineId, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
 import PresetTrends from './PresetTrends'
+import { concentrationColorTip, concentrationComparison } from './concentration'
 import { famineBaselines, famineSourceUrl } from './famine-baseline'
 import Readout from './Readout'
 import { datasets, research } from './sources'
@@ -393,17 +394,23 @@ function App() {
             <div className="world-signals" aria-label="Global indicators">
               {globalSignals.map(([id, label]) => {
                 const current = regionValue(frame, countryCount, id)
-                const change = id === incomeShareId ? regionValue(frame, countryCount, id, 'changes') : undefined
-                const share = Number.isFinite(change) ? incomeShareComparison(current, change) : null
+                const change = regionValue(frame, countryCount, id, 'changes')
+                const share = id === incomeShareId && Number.isFinite(change) ? incomeShareComparison(current, change) : null
+                const concentration = id === concentrationId ? concentrationComparison(current, change) : null
                 return (
-                  <button type="button" key={id} className={id === incomeShareId ? 'income-signal' : undefined}
-                    onClick={() => { setCountry(countryCount); setMetric(id) }} aria-pressed={metric === id && country === countryCount}>
-                    <span>{label}</span>
-                    <strong>{displayValue(current, metrics[id])}</strong>
-                    {share && <small className="income-comparison">Started at {share.start}
-                      <span data-direction={Math.sign(change)}>{share.delta} since start</span>
-                    </small>}
-                  </button>
+                  <Tooltip key={id} text={id === concentrationId ? concentrationColorTip : undefined}>
+                    <button type="button" className={id === incomeShareId ? 'income-signal' : undefined}
+                      onClick={() => { setCountry(countryCount); setMetric(id) }} aria-pressed={metric === id && country === countryCount}>
+                      <span>{label}</span>
+                      <strong style={concentration ? { color: concentration.color } : undefined}>{displayValue(current, metrics[id])}</strong>
+                      {share && <small className="income-comparison">Started at {share.start}
+                        <span data-direction={Math.sign(change)}>{share.delta} since start</span>
+                      </small>}
+                      {concentration && <small className="income-comparison">Started at {concentration.start}
+                        <span style={{ color: concentration.color }}>{concentration.delta} pts since start</span>
+                      </small>}
+                    </button>
+                  </Tooltip>
                 )
               })}
             </div>

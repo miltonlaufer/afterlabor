@@ -43,6 +43,9 @@ export const datasets = [
 ]
 
 export const research = [
+  ['Yanis Varoufakis · 2023', 'Technofeudalism: What Killed Capitalism',
+    'https://www.yanisvaroufakis.eu/2023/09/07/technofeudalism-has-just-arrived/',
+    'Informs the premise that platform-based concentration already exists at day zero. The starting scores are illustrative and use income shares as a proxy.'],
   ['Ashish Subedi · 2026', 'Sovereign Equity After Capitalism',
     sovereignEquityUrl,
     'Inspires the protected public fund, final-use AI levy, mature non-voting equity warrants, estate recycling and 70/30 dividend–commons split.'],

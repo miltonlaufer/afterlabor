@@ -432,10 +432,10 @@ progress::-moz-progress-bar { background: var(--green); }
 .metric:hover, .metric[aria-pressed=true] { background: #10271e; border-color: #36594b; }
 .metric-line { display: flex; align-items: center; justify-content: space-between; gap: 7px; font-size: 10px; line-height: 1.3; }
 .metric strong { color: var(--green); font-weight: 500; }
-.metric.warn strong { color: var(--gold); }
+.metric.warn strong { color: var(--concentration-color, var(--gold)); }
 .metric-track { display: block; height: 2px; margin-top: 4px; background: #20372f; }
 .metric-track span { display: block; width: var(--metric-fill); height: 100%; background: #499d83; }
-.metric.warn .metric-track span { background: #b58b51; }
+.metric.warn .metric-track span { background: var(--concentration-color, #b58b51); }
 .metric.negative { --decline-color: color-mix(in srgb, #ff465b var(--metric-fill), #ffb0a7); }
 .metric.negative strong { color: var(--decline-color, #ff6c77); }
 .metric.negative .metric-track span { background: var(--decline-color, #ff6c77); }

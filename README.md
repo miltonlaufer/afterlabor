@@ -107,11 +107,13 @@ Afterlabor explores the consequences of explicit assumptions. Its coefficients a
 
 The **Sovereign equity comparison** adapts [Ashish Subedi’s Sovereign Equity After Capitalism](https://asubedi.com.np/blog/sovereign-equity-after-capitalism/). Turn on Sovereign equity to edit the policy settings. The simulation represents a public fund with reserves, citizen dividends and commons spending. It models eligible estates and mature equity with normalized accounts and a trailing five-year payout. The two policy paths share the seed and other settings. If you switch the policy during a run, the paired path also switches in the opposite direction and both policy histories are preserved.
 
+**Neo-feudal concentration** uses an illustrative 0–100 index. [Yanis Varoufakis’s *Technofeudalism*](https://www.yanisvaroufakis.eu/2023/09/07/technofeudalism-has-just-arrived/) informs the premise that concentrated platform power already exists. The model uses the bottom 40% income share as a proxy to set a starting score between 10 and 30 points. This scale is a modeling assumption. In the readouts, a drop from the starting score is green, no change is neutral, and an increase shades from amber to red at 50 index points.
+
 ## Preset trends
 
 The worker submits a world snapshot every five simulated years when a run starts from an exact preset and its scenario settings stay untouched. An edit stops further contributions from that run. Start a new run with an untouched preset to contribute again. Playback speed and map controls are independent of eligibility.
 
-The **Preset trends** panel compares mean outcomes by preset and simulated year. Each cell reports the number of unique runs that reached that checkpoint and the number with AI-adjusted weights. Counts can vary by year, and runs that keep fixed weights can repeat the same trajectory. These summaries describe contributed simulations.
+The **Preset trends** panel compares mean outcomes by preset and simulated year. Each cell reports the number of unique runs that reached that checkpoint and the number with AI-adjusted weights. Counts can vary by year, and runs that keep fixed weights can repeat the same trajectory. These summaries describe contributed simulations. Checkpoints from before the nonzero concentration baseline are stored separately and excluded from the current trend panel.
 
 The PHP and Node.js backends accept the same `preset-trends.php` requests. They store versioned, append-only JSONL files in a private directory and publish only aggregated values and sample counts. Each snapshot contains a fresh random run identifier, the preset, the simulated year, an AI-adjusted flag, and the world metrics. Set `AFTERLABOR_TRENDS_DIRECTORY` to a writable persistent directory outside the web root. PHP defaults to `.config/afterlabor/trends` under the document root’s parent. Node.js defaults to the same relative path under the service account’s home directory.
 

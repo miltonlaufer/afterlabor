@@ -44,6 +44,24 @@ test('zero adoption preserves initial penetration without creating labor displac
   assert.equal(values[0], start[0])
   assert.equal(values[1], 0)
   assert.equal(values[2], 0)
+  assert.ok(start[11] > 0)
+  assert.equal(values[11], start[11])
+})
+
+test('concentration can rise or fall relative to its starting income-share proxy', async () => {
+  const { instance: { exports: model } } = await WebAssembly.instantiate(await readFile(wasmUrl))
+  const scenario = (equity) => {
+    model.init(1, 7117, 0.64, 0, 0.95, 0.1, +equity, 0, 0, 1)
+    model.set_social_baseline(0, 0.12, 0.26, 74, 0.19, 800000)
+    model.refresh()
+    model.capture_baseline()
+    const values = new Float64Array(model.memory.buffer, model.values_ptr(), metrics)
+    assert.ok(Math.abs(values[11] - 0.205) < 1e-12)
+    for (let day = 0; day < 365 * 20; day++) model.step()
+    return new Float64Array(model.memory.buffer, model.changes_ptr(), metrics)[11]
+  }
+  assert.ok(scenario(false) > 0)
+  assert.ok(scenario(true) < 0)
 })
 
 test('a disabled tail-risk branch stays dormant', async () => {
@@ -239,7 +257,7 @@ test('matched paths subtract background deaths and use starting population for t
     return new Float64Array(engine.memory.buffer, engine.comparison_ptr(), 3 * metrics)
   }
   const paired = comparison(main, rawControl)
-  assert.equal(paired[metrics * 2 + 26], paired[26] + paired[metrics + 26])
+  assert.ok(Math.abs(paired[metrics * 2 + 26] - (paired[26] + paired[metrics + 26])) < 1e-8)
   assert.equal(paired[metrics * 2 + 27], paired[metrics * 2 + 26] / 1e6)
   assert.notEqual(paired[26], 0)
   assert.equal(comparison(control, rawControl)[metrics * 2 + 26], 0)

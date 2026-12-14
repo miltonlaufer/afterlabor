@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createAfterlaborServer } from '../server/index.js'
 import { metrics, presets } from '../src/config.js'
-import { trackPreset } from '../src/trend-format.js'
+import { trackPreset, trendVersion } from '../src/trend-format.js'
 
 test('only an unchanged preset can keep making contributions during its run', () => {
   const { drift, rush } = presets
@@ -26,11 +26,12 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   await once(server, 'listening')
   t.after(() => new Promise(resolve => server.close(resolve)))
   const endpoint = `http://127.0.0.1:${server.address().port}/preset-trends.php`
-  const first = { version: 1, preset: 'drift', run: 'a'.repeat(32), year: 5, adjusted: false, values: Array(metrics.length).fill(0.2) }
+  const first = { version: trendVersion, preset: 'drift', run: 'a'.repeat(32), year: 5, adjusted: false, values: Array(metrics.length).fill(0.2) }
   const save = row => fetch(endpoint, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Afterlabor': 'preset-trends-v1' }, body: JSON.stringify(row) })
   assert.equal((await save({ ...first, year: 3 })).status, 400)
   assert.equal((await save({ ...first, preset: 'custom' })).status, 400)
+  assert.equal((await save({ ...first, version: 1, year: 15 })).status, 201)
   assert.equal((await save(first)).status, 201)
   assert.equal((await save(first)).status, 201)
   assert.equal((await save({ ...first, run: 'b'.repeat(32), adjusted: true, values: Array(metrics.length).fill(0.6) })).status, 201)

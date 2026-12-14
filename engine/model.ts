@@ -35,6 +35,7 @@ const famineBaseline = new StaticArray<f64>(MAX_COUNTRIES)
 const famineTotals = new StaticArray<f64>((MAX_COUNTRIES + 1) * 2)
 const lifeBaseline = new StaticArray<f64>(MAX_COUNTRIES)
 const incomeBaseline = new StaticArray<f64>(MAX_COUNTRIES)
+const concentrationBaseline = new StaticArray<f64>(MAX_COUNTRIES)
 const impacts = new StaticArray<f64>(METRICS)
 const rules = new StaticArray<f64>(6)
 const fiscal = new StaticArray<f64>(6)
@@ -104,6 +105,10 @@ export function event_count(): i32 { return eventCount }
 export function event_slots(): i32 { return EVENT_SLOTS }
 
 function unit(x: f64): f64 { return min<f64>(1, max<f64>(0, x)) }
+function startingConcentration(incomeShare: f64): f64 {
+  // Illustrative 10–30 point baseline anchored in a proxy for existing income concentration.
+  return 0.10 + 0.20 * unit(1 - incomeShare / 0.40)
+}
 function toward(current: f64, target: f64, days: f64): f64 {
   return current + (target - current) / days
 }
@@ -126,6 +131,8 @@ export function set_social_baseline(i: i32, poverty: f64, food: f64, life: f64, 
   populationWeights[i] = max<f64>(0, population)
   set_population(i, population)
   values[i * METRICS + M.Bottom40] = incomeBaseline[i]
+  concentrationBaseline[i] = startingConcentration(incomeBaseline[i])
+  values[i * METRICS + M.Feudal] = concentrationBaseline[i]
 }
 export function set_population(i: i32, population: f64): void {
   if (i < 0 || i >= countries) return
@@ -231,6 +238,8 @@ export function init(
     lifeBaseline[i] = 66 + 22 * profiles[i * 6]
     incomeBaseline[i] = 0.11 + 0.12 * profiles[i * 6 + 3]
     values[row + M.Bottom40] = incomeBaseline[i]
+    concentrationBaseline[i] = startingConcentration(incomeBaseline[i])
+    values[row + M.Feudal] = concentrationBaseline[i]
     integratedProductivity[i] = 0
     gdpWeights[i] = 0
     populationWeights[i] = 0
@@ -320,7 +329,8 @@ export function step(): void {
     const displacement = (blue * industry + white * services) / (industry + services)
     const policy = equity * unit((<f64>elapsed - rollout) / 365.0)
     const capitalValue = policy * (0.4 + mature) * (0.16 + 3.2 * shift)
-    const priorConcentration = values[row + M.Feudal]
+    const startingFeudal = concentrationBaseline[i]
+    const priorConcentration = max<f64>(0, values[row + M.Feudal] - startingFeudal)
     const flight = (1 - safeguards) * (0.3 + 0.65 * priorConcentration)
 
     // Eligible mature firms issue minority, non-voting equity. Destination levy
@@ -354,8 +364,9 @@ export function step(): void {
     integratedProductivity[i] += DAILY * integrationRate * shift
       * (1 - integratedProductivity[i] / productivityCeiling)
 
-    const feudal = unit(impacts[M.Feudal] * (shift * (0.5 + mature) * (0.20 + 0.38 * rules[3] + 0.88 * substitution)
+    const concentration = unit(startingFeudal + impacts[M.Feudal] * (shift * (0.5 + mature) * (0.20 + 0.38 * rules[3] + 0.88 * substitution)
       + 0.35 * displacement - 0.28 * adaptation * shift - 1.6 * stake * safeguards - 0.65 * security))
+    const feudal = concentration - startingFeudal
     const grassroots = unit(impacts[M.Grassroots] * (displacement * 1.45 + feudal * 0.36
       + shift * effectiveRivalry * 0.24 - 0.56 * security))
     const militias = unit(impacts[M.Militia] * grassroots * (0.25 + 0.54 * effectiveRivalry) * (1.13 - adaptation))
@@ -426,7 +437,7 @@ export function step(): void {
     values[row + M.Mental] = toward(values[row + M.Mental], mental, 50)
     values[row + M.Physical] = toward(values[row + M.Physical], physical, 110)
     values[row + M.HostileAI] = toward(values[row + M.HostileAI], hostile, 25)
-    values[row + M.Feudal] = toward(priorConcentration, feudal, 160)
+    values[row + M.Feudal] = toward(values[row + M.Feudal], concentration, 160)
     values[row + M.Grassroots] = toward(values[row + M.Grassroots], grassroots, 40)
     values[row + M.War] = toward(values[row + M.War], war, 80)
     values[row + M.Nuclear] = toward(values[row + M.Nuclear], nuclear, 110)
