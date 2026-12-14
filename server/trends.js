@@ -1,8 +1,7 @@
-import { createReadStream } from 'node:fs'
-import { appendFile, mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { createInterface } from 'node:readline'
+import { DatabaseSync } from 'node:sqlite'
 import { deathsId, metrics } from '../src/config.js'
 import { presetLabels, trendInterval, trendVersion } from '../src/trend-format.js'
 
@@ -23,35 +22,64 @@ function json(res, code, body, headers = {}) {
   res.end(JSON.stringify(body))
 }
 
-async function summarize(path, preset) {
-  const checkpoints = new Map()
+const schema = await readFile(new URL('../public/preset-trends-schema.sql', import.meta.url), 'utf8')
+const sumColumns = metrics.map((_, id) => `m${id}`)
+const addSums = sumColumns.map(column => `${column} = ${column} + ?`).join(', ')
+
+async function openTrends(directory) {
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  const db = new DatabaseSync(join(directory, 'trends.sqlite3'))
   try {
-    const lines = createInterface({ input: createReadStream(path), crlfDelay: Infinity })
-    for await (const line of lines) {
-      const row = decode(line)
-      if (!valid(row) || row.preset !== preset || row.version !== trendVersion) continue
-      const sample = checkpoints.get(row.year) ?? { runs: new Set(), adjustedSamples: 0, sums: Array(metrics.length).fill(0) }
-      if (sample.runs.has(row.run)) continue
-      sample.runs.add(row.run)
-      sample.adjustedSamples += Number(row.adjusted)
-      row.values.forEach((value, id) => { sample.sums[id] += value })
-      checkpoints.set(row.year, sample)
-    }
+    db.exec('PRAGMA busy_timeout = 1500')
+    if (db.prepare('PRAGMA user_version').get().user_version === 0) db.exec(schema)
+    return db
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    db.close()
+    throw error
   }
-  return [...checkpoints.entries()].sort(([a], [b]) => a - b).map(([year, sample]) => ({
-    year, samples: sample.runs.size, adjustedSamples: sample.adjustedSamples,
-    values: sample.sums.map(value => value / sample.runs.size),
-  }))
+}
+
+function summarize(db) {
+  const scenarios = Object.fromEntries(Object.keys(presetLabels).map(preset => [preset, []]))
+  const rows = db.prepare('SELECT * FROM trend_totals WHERE version = ? ORDER BY preset, year').all(trendVersion)
+  for (const row of rows) {
+    scenarios[row.preset].push({ year: row.year, samples: row.samples, adjustedSamples: row.adjusted_samples,
+      values: sumColumns.map(column => row[column] / row.samples) })
+  }
+  return scenarios
+}
+
+function saveSnapshot(db, { version, preset, run, year, adjusted, values }) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const inserted = db.prepare(`INSERT OR IGNORE INTO trend_snapshots
+      (version, preset, year, run, adjusted, metrics_json) VALUES (?, ?, ?, ?, ?, ?)`)
+      .run(version, preset, year, run, Number(adjusted), JSON.stringify(values))
+    if (inserted.changes) {
+      db.prepare('INSERT OR IGNORE INTO trend_totals (version, preset, year) VALUES (?, ?, ?)').run(version, preset, year)
+      db.prepare(`UPDATE trend_totals SET samples = samples + 1, adjusted_samples = adjusted_samples + ?, ${addSums}
+        WHERE version = ? AND preset = ? AND year = ?`).run(Number(adjusted), ...values, version, preset, year)
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }
 
 export async function presetTrends(req, res, env) {
   const directory = env.AFTERLABOR_TRENDS_DIRECTORY || join(homedir(), '.config', 'afterlabor', 'trends')
-  const log = (id, version = trendVersion) => join(directory, `v${version}-${id}.jsonl`)
   if (req.method === 'GET') {
-    const rows = await Promise.all(Object.keys(presetLabels).map(async id => [id, await summarize(log(id), id)]))
-    return json(res, 200, { intervalYears: trendInterval, scenarios: Object.fromEntries(rows) })
+    try {
+      const db = await openTrends(directory)
+      try {
+        return json(res, 200, { intervalYears: trendInterval, scenarios: summarize(db) })
+      } finally {
+        db.close()
+      }
+    } catch {
+      return json(res, 503, { error: 'Trend storage is unavailable' })
+    }
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST required' }, { Allow: 'GET, POST' })
   if (req.headers['x-afterlabor'] !== 'preset-trends-v1'
@@ -70,10 +98,13 @@ export async function presetTrends(req, res, env) {
   }
   const row = decode(Buffer.concat(chunks).toString('utf8'))
   if (!valid(row)) return json(res, 400, { error: 'Invalid preset snapshot' })
-  const { version, preset, run, year, adjusted, values } = row
   try {
-    await mkdir(directory, { recursive: true, mode: 0o700 })
-    await appendFile(log(preset, version), JSON.stringify({ version, preset, run, year, adjusted, values }) + '\n', { mode: 0o600 })
+    const db = await openTrends(directory)
+    try {
+      saveSnapshot(db, row)
+    } finally {
+      db.close()
+    }
   } catch {
     return json(res, 503, { error: 'Trend storage is unavailable' })
   }

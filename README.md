@@ -49,7 +49,7 @@ npm run build
 npm run start:php
 ```
 
-The PHP development server serves the build at [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The PHP cURL extension is required for provider requests. For deployment, copy the **contents** of `dist/`, including `assets/` and `adapt-weights.php`, into the public app directory on a PHP-capable web server. The published demo uses `/afterlabor/`.
+The PHP development server serves the build at [http://127.0.0.1:8080/](http://127.0.0.1:8080/). The PHP cURL extension is required for provider requests, and PDO SQLite is required for preset trends. For deployment, copy the **contents** of `dist/`, including `assets/`, `adapt-weights.php`, `preset-trends.php` and `preset-trends-schema.sql`, into the public app directory on a PHP-capable web server. The published demo uses `/afterlabor/`.
 
 We originally used PHP because **miltonlaufer.com.ar** runs on legacy Apache/PHP infrastructure. PHP lets the site serve the app and its review endpoint within that existing setup. The endpoint remains compatible with the legacy PHP 5.6 development container. Use a currently supported PHP release for new deployments.
 
@@ -113,9 +113,9 @@ The **Sovereign equity comparison** adapts [Ashish Subedi’s Sovereign Equity A
 
 The worker submits a world snapshot every five simulated years when a run starts from an exact preset and its scenario settings stay untouched. An edit stops further contributions from that run. Start a new run with an untouched preset to contribute again. Playback speed and map controls are independent of eligibility.
 
-The **Preset trends** panel compares mean outcomes by preset and simulated year. Each cell reports the number of unique runs that reached that checkpoint and the number with AI-adjusted weights. Counts can vary by year, and runs that keep fixed weights can repeat the same trajectory. These summaries describe contributed simulations. Checkpoints from before the nonzero concentration baseline are stored separately and excluded from the current trend panel.
+The **Preset trends** panel compares mean outcomes by preset and simulated year. Each cell reports the number of unique runs that reached that checkpoint and the number with AI-adjusted weights. Counts can vary by year, and runs that keep fixed weights can repeat the same trajectory. These summaries describe contributed simulations. Checkpoints from before the nonzero concentration baseline are grouped under their original model version and excluded from the current trend panel.
 
-The PHP and Node.js backends accept the same `preset-trends.php` requests. They store versioned, append-only JSONL files in a private directory and publish only aggregated values and sample counts. Each snapshot contains a fresh random run identifier, the preset, the simulated year, an AI-adjusted flag, and the world metrics. Set `AFTERLABOR_TRENDS_DIRECTORY` to a writable persistent directory outside the web root. PHP defaults to `.config/afterlabor/trends` under the document root’s parent. Node.js defaults to the same relative path under the service account’s home directory.
+The PHP and Node.js backends accept the same `preset-trends.php` requests. They store snapshots and precomputed totals in a private SQLite database. Each snapshot contains a random identifier shared by all checkpoints in the run, the preset, the simulated year, an AI-adjusted flag, and the world metrics. A transaction makes each new checkpoint count once per model version, preset, year, and run. The public endpoint reads only the totals, so the cost of loading trends depends on the number of checkpoints rather than the number of runs. Set `AFTERLABOR_TRENDS_DIRECTORY` to a writable persistent directory outside the web root. PHP defaults to `.config/afterlabor/trends` under the document root’s parent. Node.js defaults to the same relative path under the service account’s home directory. If you have JSONL logs from an earlier release, keep a backup and import them into `trends.sqlite3` before switching the endpoint.
 
 ## Architecture and data
 

@@ -27,39 +27,60 @@ function trends_valid($row, $presets)
     return true;
 }
 
-function trends_summarize($file, $preset, $presets)
+function trends_open($directory)
 {
-    if (!is_file($file)) return array();
-    $stream = @fopen($file, 'rb');
-    if (!$stream) return null;
-    if (!flock($stream, LOCK_SH)) {
-        fclose($stream);
-        return null;
+    if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
+        throw new RuntimeException('Cannot create trend directory');
     }
-    $years = array();
-    while (($line = fgets($stream, 4097)) !== false) {
-        $row = json_decode($line, true);
-        if (!trends_valid($row, $presets) || $row['preset'] !== $preset || $row['version'] !== TRENDS_VERSION) continue;
-        $year = $row['year'];
-        if (!isset($years[$year])) {
-            $years[$year] = array('runs' => array(), 'adjusted' => 0, 'sums' => array_fill(0, TRENDS_METRICS, 0));
+    $db = new PDO('sqlite:' . $directory . '/trends.sqlite3');
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db->exec('PRAGMA busy_timeout = 1500');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 0) {
+        $schema = file_get_contents(__DIR__ . '/preset-trends-schema.sql');
+        if ($schema === false) throw new RuntimeException('Missing trend schema');
+        $db->exec($schema);
+    }
+    return $db;
+}
+
+function trends_summarize($db, $presets)
+{
+    $scenarios = array_fill_keys($presets, array());
+    $query = $db->prepare('SELECT * FROM trend_totals WHERE version = ? ORDER BY preset, year');
+    $query->execute(array(TRENDS_VERSION));
+    while ($row = $query->fetch(PDO::FETCH_ASSOC)) {
+        $count = (int) $row['samples'];
+        $values = array();
+        for ($i = 0; $i < TRENDS_METRICS; $i++) $values[] = $row['m' . $i] / $count;
+        $scenarios[$row['preset']][] = array('year' => (int) $row['year'], 'samples' => $count,
+            'adjustedSamples' => (int) $row['adjusted_samples'], 'values' => $values);
+    }
+    return $scenarios;
+}
+
+function trends_save($db, $row)
+{
+    $key = array($row['version'], $row['preset'], $row['year']);
+    $adjusted = (int) $row['adjusted'];
+    $db->beginTransaction();
+    try {
+        $insert = $db->prepare('INSERT OR IGNORE INTO trend_snapshots
+            (version, preset, year, run, adjusted, metrics_json) VALUES (?, ?, ?, ?, ?, ?)');
+        $insert->execute(array_merge($key, array($row['run'], $adjusted, json_encode($row['values']))));
+        if ($insert->rowCount()) {
+            $db->prepare('INSERT OR IGNORE INTO trend_totals (version, preset, year) VALUES (?, ?, ?)')->execute($key);
+            $sums = array();
+            for ($i = 0; $i < TRENDS_METRICS; $i++) $sums[] = 'm' . $i . ' = m' . $i . ' + ?';
+            $update = $db->prepare('UPDATE trend_totals SET samples = samples + 1,
+                adjusted_samples = adjusted_samples + ?, ' . implode(', ', $sums) . '
+                WHERE version = ? AND preset = ? AND year = ?');
+            $update->execute(array_merge(array($adjusted), $row['values'], $key));
         }
-        $sample =& $years[$year];
-        if (isset($sample['runs'][$row['run']])) continue;
-        $sample['runs'][$row['run']] = true;
-        if ($row['adjusted']) $sample['adjusted']++;
-        for ($i = 0; $i < TRENDS_METRICS; $i++) $sample['sums'][$i] += $row['values'][$i];
+        $db->commit();
+    } catch (Exception $error) {
+        $db->rollBack();
+        throw $error;
     }
-    unset($sample);
-    fclose($stream);
-    ksort($years, SORT_NUMERIC);
-    $result = array();
-    foreach ($years as $year => $sample) {
-        $count = count($sample['runs']);
-        $result[] = array('year' => $year, 'samples' => $count, 'adjustedSamples' => $sample['adjusted'],
-            'values' => array_map(function ($sum) use ($count) { return $sum / $count; }, $sample['sums']));
-    }
-    return $result;
 }
 
 function afterlabor_preset_trends()
@@ -71,14 +92,16 @@ function afterlabor_preset_trends()
         if (!$root || dirname($root) === $root) return trends_reply(503, array('error' => 'Trend storage is unavailable'));
         $directory = dirname($root) . '/.config/afterlabor/trends';
     }
-    $prefix = rtrim($directory, '/') . '/v';
+    if (!class_exists('PDO') || !in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        return trends_reply(503, array('error' => 'Trend storage is unavailable'));
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        $scenarios = array();
-        foreach ($presets as $preset) {
-            $scenarios[$preset] = trends_summarize($prefix . TRENDS_VERSION . '-' . $preset . '.jsonl', $preset, $presets);
-            if ($scenarios[$preset] === null) return trends_reply(503, array('error' => 'Trend storage is unavailable'));
+        try {
+            $scenarios = trends_summarize(trends_open($directory), $presets);
+            return trends_reply(200, array('intervalYears' => TRENDS_INTERVAL, 'scenarios' => $scenarios));
+        } catch (Exception $error) {
+            return trends_reply(503, array('error' => 'Trend storage is unavailable'));
         }
-        return trends_reply(200, array('intervalYears' => TRENDS_INTERVAL, 'scenarios' => $scenarios));
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Allow: GET, POST');
@@ -92,17 +115,11 @@ function afterlabor_preset_trends()
     if ($body === false || strlen($body) > 4096) return trends_reply(413, array('error' => 'Snapshot too large'));
     $row = json_decode($body, true);
     if (!trends_valid($row, $presets)) return trends_reply(400, array('error' => 'Invalid preset snapshot'));
-    $record = array('version' => $row['version'], 'preset' => $row['preset'], 'run' => $row['run'],
-        'year' => $row['year'], 'adjusted' => $row['adjusted'], 'values' => array_values($row['values']));
-    if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
+    try {
+        trends_save(trends_open($directory), $row);
+    } catch (Exception $error) {
         return trends_reply(503, array('error' => 'Trend storage is unavailable'));
     }
-    $file = $prefix . $record['version'] . '-' . $record['preset'] . '.jsonl';
-    $mask = umask(0077);
-    $line = json_encode($record) . "\n";
-    $written = @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
-    umask($mask);
-    if ($written !== strlen($line)) return trends_reply(503, array('error' => 'Trend storage is unavailable'));
     return trends_reply(201, array('saved' => true));
 }
 

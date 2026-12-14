@@ -37,10 +37,22 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   assert.equal((await save({ ...first, run: 'b'.repeat(32), adjusted: true, values: Array(metrics.length).fill(0.6) })).status, 201)
   assert.equal((await save({ ...first, year: 10 })).status, 201)
   assert.equal((await save({ ...first, preset: 'rush' })).status, 201)
+  const duplicate = { ...first, adjusted: true, values: Array(metrics.length).fill(10) }
+  const simultaneous = await Promise.all([save(duplicate), save(duplicate)])
+  assert.deepEqual(simultaneous.map(response => response.status), [201, 201])
   const result = await (await fetch(endpoint)).json()
   assert.deepEqual(result.scenarios.drift.map(({ year, samples, adjustedSamples, values }) => [year, samples, adjustedSamples, values[11]]),
     [[5, 2, 1, 0.4], [10, 1, 0, 0.2]])
   assert.equal(result.scenarios.rush[0].samples, 1)
   assert.deepEqual(result.scenarios.compact, [])
   assert.deepEqual(Object.keys(result.scenarios.drift[0]), ['year', 'samples', 'adjustedSamples', 'values'])
+
+  const { DatabaseSync } = await import('node:sqlite')
+  const database = new DatabaseSync(join(directory, 'trends.sqlite3'), { readOnly: true })
+  try {
+    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_snapshots').get().count, 5)
+    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_totals WHERE version = 2').get().count, 3)
+  } finally {
+    database.close()
+  }
 })
