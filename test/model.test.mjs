@@ -72,6 +72,36 @@ test('a disabled tail-risk branch stays dormant', async () => {
   }
 })
 
+test('hostile AI occurrence varies with the seed and slows with AI rollout', async () => {
+  const { instance: { exports: model } } = await WebAssembly.instantiate(await readFile(wasmUrl))
+  function eventDay(seed, slowdown, enabled) {
+    model.init(4, seed, 0.92, 0.87, 0.34, 0.73, 0, 0.58, 0.1, 0.8)
+    model.set_hostile_story(enabled)
+    model.set_rule(0, slowdown)
+    model.set_rule(2, 0.10)
+    for (let day = 0; day < 365 * 16; day++) {
+      model.step()
+      if (model.hostile_triggered()) return model.day()
+    }
+    return null
+  }
+  const seeds = Array.from({ length: 32 }, (_, id) => id * 541 + 19)
+  const rush = seeds.map(seed => eventDay(seed, 0.04, true))
+  const slow = seeds.map(seed => eventDay(seed, 0.95, true))
+  assert.ok(new Set(rush.filter(Boolean)).size > 1)
+  assert.ok(rush.filter(Boolean).length > slow.filter(Boolean).length)
+  assert.ok(rush.every(day => day === null || day > 365 * 3))
+  const first = rush.findIndex(Boolean)
+  assert.equal(eventDay(seeds[first], 0.04, true), rush[first])
+  assert.equal(eventDay(seeds[first], 0.04, false), null)
+  for (let day = 0; day < 365 * 6; day++) model.step()
+  assert.equal(model.hostile_triggered(), 0)
+  eventDay(seeds[first], 0.04, true)
+  for (let day = 0; day < 365 * 6; day++) model.step()
+  assert.equal(model.hostile_active(), 0)
+  assert.equal(model.hostile_triggered(), 1)
+})
+
 test('domestic and international rules change the trajectory and outcome controls can zero a channel', async () => {
   const { instance } = await WebAssembly.instantiate(await readFile(wasmUrl))
   const { memory, init, step, values_ptr, set_rule, set_impact } = instance.exports

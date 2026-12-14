@@ -1,5 +1,5 @@
 import wasmUrl from './model.wasm?url&no-inline'
-import { deathsId, defaultSpeed, fiscalSettings, outcomeIds } from './config'
+import { deathsId, defaultSpeed, fiscalSettings, hostileAIId, outcomeIds } from './config'
 import { trackPreset, trendInterval, trendVersion } from './trend-format'
 
 const program = fetch(wasmUrl).then(async (response) => {
@@ -30,6 +30,7 @@ let adaptive = false
 let endpoint
 let trendsEndpoint
 let trendPreset = null
+let automaticSeed
 let trendRun
 let currentConfig
 let previousSnapshot
@@ -71,7 +72,7 @@ function publish() {
     events.push({ id: i, day: log[offset], country: log[offset + 1], metric: log[offset + 2] })
   }
   postMessage({ type: 'frame', runId, day: model.day(), values, changes, alternative, deathTotals, famineTotals, events, eventDates, eventTotals,
-    hostileActive: Boolean(model.hostile_active()),
+    hostileActive: Boolean(model.hostile_active()), seed: currentConfig.seed ?? automaticSeed,
     running: Boolean(timer), reviewDay: review && !review.ignored ? review.day : null,
     queuedReviewDay: queuedCheckpoint?.day, adaptive, reviews },
   [values.buffer, changes.buffer, alternative.buffer, deathTotals.buffer, famineTotals.buffer, eventDates.buffer, eventTotals.buffer])
@@ -89,8 +90,10 @@ function worldSnapshot() {
 }
 
 function saveTrend(year) {
+  const values = worldSnapshot()
+  values[hostileAIId] = Number(model.hostile_triggered())
   const snapshot = { version: trendVersion, preset: trendPreset, run: trendRun, year,
-    adjusted: reviews.some(entry => entry.applied?.length > 0), values: worldSnapshot() }
+    adjusted: reviews.some(entry => entry.applied?.length > 0), values }
   void fetch(trendsEndpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Afterlabor': 'preset-trends-v1' },
@@ -192,7 +195,7 @@ function play() {
 }
 
 function dynamics(config, { withoutAI, otherPolicy }) {
-  return [config.seed, withoutAI ? 0 : config.adoption / 100, config.replacement / 100,
+  return [config.seed ?? automaticSeed, withoutAI ? 0 : config.adoption / 100, config.replacement / 100,
     config.institutions / 100, config.competition / 100, Number(otherPolicy ? !config.equity : config.equity),
     config.extreme / 100, config.delay / 10, config.safeguards / 100]
 }
@@ -240,6 +243,7 @@ self.onmessage = async ({ data }) => {
       trendsEndpoint = data.trendsEndpoint
       trendPreset = trackPreset(data.preset, config)
       trendRun = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+      automaticSeed = crypto.getRandomValues(new Uint32Array(1))[0]
       count = baselines.length
       if (count < 1 || count > model.max_countries()) throw new Error('Invalid map geometry count.')
       for (const path of paths) path.engine.init(count, ...dynamics(config, path))

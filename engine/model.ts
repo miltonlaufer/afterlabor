@@ -155,6 +155,7 @@ export function set_domestic(i: i32, value: f64): void {
   if (i >= 0 && i < countries) domesticRegulation[i] = value < 0 ? -1 : unit(value)
 }
 export function set_hostile_story(enabled: bool): void { hostileStory = enabled }
+export function hostile_triggered(): bool { return hostileStart > 0 }
 export function hostile_active(): bool {
   return hostileStory && tailRisk > 0 && hostileStart > 0 && elapsed - hostileStart < 1825
 }
@@ -297,9 +298,12 @@ export function step(): void {
   const worldStress = values[countries * METRICS + M.War]
   const growth = adoptionRate * (1 - 0.95 * rules[0])
   const effectiveRivalry = rivalry * (1 - 0.84 * rules[2])
+  const worldAdoption = values[countries * METRICS + M.Adoption]
   const canTurnHostile = hostileStory && years > 3 && hostileStart == 0 && growth > 0
-    && values[countries * METRICS + M.Adoption] > 0.55 && tailRisk > 0
-  if (canTurnHostile && random(seed ^ (<u32>elapsed * 0x332680a9)) < tailRisk * growth * impacts[M.HostileAI] * (1 - 0.7 * rules[2]) * 0.00055) {
+    && worldAdoption > 0.55 && tailRisk > 0
+  const advancement = unit((worldAdoption - 0.55) / 0.45)
+  const hostileChance = tailRisk * growth * impacts[M.HostileAI] * (1 - 0.7 * rules[2]) * advancement * 0.00055
+  if (canTurnHostile && random(seed ^ (<u32>elapsed * 0x332680a9)) < hostileChance) {
     hostileStart = elapsed
     log(-1, M.HostileAI)
   }

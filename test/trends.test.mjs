@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createAfterlaborServer } from '../server/index.js'
-import { metrics, presets } from '../src/config.js'
-import { trackPreset, trendVersion } from '../src/trend-format.js'
+import { hostileAIId, metrics, presets } from '../src/config.js'
+import { previousTrendVersion, trackPreset, trendVersion } from '../src/trend-format.js'
 
 test('only an unchanged preset can keep making contributions during its run', () => {
   const { drift, rush } = presets
   assert.equal(trackPreset('drift', drift), 'drift')
+  assert.equal(trackPreset('drift', { ...drift, seed: 7117 }), null)
+  assert.equal(trackPreset('drift', { ...drift, hostileStory: false }), null)
   assert.equal(trackPreset('rush', rush, 'drift', true), null)
   assert.equal(trackPreset('drift', drift, null, true), null)
   assert.equal(trackPreset('drift', { ...drift, aiAdaptive: false }), null)
@@ -26,23 +28,31 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   await once(server, 'listening')
   t.after(() => new Promise(resolve => server.close(resolve)))
   const endpoint = `http://127.0.0.1:${server.address().port}/preset-trends.php`
-  const first = { version: trendVersion, preset: 'drift', run: 'a'.repeat(32), year: 5, adjusted: false, values: Array(metrics.length).fill(0.2) }
+  const valuesWith = (value, hostile) => Array.from(metrics, (_, id) => id === hostileAIId ? hostile : value)
+  const first = { version: trendVersion, preset: 'drift', run: 'a'.repeat(32), year: 5, adjusted: false, values: valuesWith(0.2, 0) }
   const save = row => fetch(endpoint, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Afterlabor': 'preset-trends-v1' }, body: JSON.stringify(row) })
   assert.equal((await save({ ...first, year: 3 })).status, 400)
   assert.equal((await save({ ...first, preset: 'custom' })).status, 400)
+  assert.equal((await save({ ...first, values: valuesWith(0.2, 0.5) })).status, 400)
   assert.equal((await save({ ...first, version: 1, year: 15 })).status, 201)
+  assert.equal((await save({ ...first, version: previousTrendVersion, values: valuesWith(0.2, 0.5) })).status, 201)
   assert.equal((await save(first)).status, 201)
   assert.equal((await save(first)).status, 201)
-  assert.equal((await save({ ...first, run: 'b'.repeat(32), adjusted: true, values: Array(metrics.length).fill(0.6) })).status, 201)
+  assert.equal((await save({ ...first, run: 'b'.repeat(32), adjusted: true, values: valuesWith(0.6, 1) })).status, 201)
   assert.equal((await save({ ...first, year: 10 })).status, 201)
   assert.equal((await save({ ...first, preset: 'rush' })).status, 201)
-  const duplicate = { ...first, adjusted: true, values: Array(metrics.length).fill(10) }
+  const duplicate = { ...first, adjusted: true, values: valuesWith(10, 1) }
   const simultaneous = await Promise.all([save(duplicate), save(duplicate)])
   assert.deepEqual(simultaneous.map(response => response.status), [201, 201])
   const result = await (await fetch(endpoint)).json()
   assert.deepEqual(result.scenarios.drift.map(({ year, samples, adjustedSamples, values }) => [year, samples, adjustedSamples, values[11]]),
     [[5, 2, 1, 0.4], [10, 1, 0, 0.2]])
+  assert.equal(result.scenarios.drift[0].values[hostileAIId], 0.5)
+  const previous = await (await fetch(`${endpoint}?version=${previousTrendVersion}`)).json()
+  assert.equal(previous.scenarios.drift[0].samples, 1)
+  assert.equal(previous.scenarios.drift[0].values[hostileAIId], 0.5)
+  assert.equal((await fetch(`${endpoint}?version=1`)).status, 400)
   assert.equal(result.scenarios.rush[0].samples, 1)
   assert.deepEqual(result.scenarios.compact, [])
   assert.deepEqual(Object.keys(result.scenarios.drift[0]), ['year', 'samples', 'adjustedSamples', 'values'])
@@ -50,8 +60,8 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   const { DatabaseSync } = await import('node:sqlite')
   const database = new DatabaseSync(join(directory, 'trends.sqlite3'), { readOnly: true })
   try {
-    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_snapshots').get().count, 5)
-    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_totals WHERE version = 2').get().count, 3)
+    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_snapshots').get().count, 6)
+    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_totals WHERE version = ?').get(trendVersion).count, 3)
   } finally {
     database.close()
   }

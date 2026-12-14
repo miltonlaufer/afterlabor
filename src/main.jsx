@@ -388,7 +388,7 @@ function App() {
             ready={ready} setPreset={(id, settings) => {
               setPreset(id)
               setConfig((current) => ({ ...settings, aiAdaptive: current.aiAdaptive, endDate: current.endDate,
-                hostileStory: current.hostileStory, regulationOverrides: current.regulationOverrides }))
+                regulationOverrides: current.regulationOverrides }))
             }} primaryAction={primaryAction} />
           <div className="map-column">
             <div className="world-signals" aria-label="Global indicators">
@@ -426,7 +426,7 @@ function App() {
       <footer className="footer">
         <span>AFTERLABOR / SPECULATIVE FICTION</span>
         <a href="https://github.com/miltonlaufer/afterlabor" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a>
-        <span>SEED {config.seed} <i /> WEBASSEMBLY WORKER</span>
+        <span>SEED {frame?.seed ?? config.seed ?? 'AUTO'} <i /> WEBASSEMBLY WORKER</span>
       </footer>
       <Sources modal={modal} country={country} />
     </div>

@@ -102,7 +102,7 @@ export default function Controls({ config, country, preset, setPreset, change, c
           <div className="details-body">
             {settings.slice(7).map(settingSlider)}
             <label className="toggle data-toggle">
-              <span><strong>Hostile AI storyline</strong><small>Optional shock to cyber, terrorism, and conflict scores</small></span>
+              <span><strong>Hostile AI storyline</strong><small>Allows a chance event that temporarily raises cyber, terrorism, and conflict scores</small></span>
               <input type="checkbox" checked={config.hostileStory} onChange={(event) => update('hostileStory')(event.target.checked)} />
               <span className="switch" aria-hidden="true" />
             </label>
@@ -113,8 +113,11 @@ export default function Controls({ config, country, preset, setPreset, change, c
                 }} />
             </label>
             <label className="seed-label">Scenario seed
-              <input type="number" min="0" max="4294967295" value={config.seed}
-                onChange={(event) => update('seed')(Math.max(0, Math.min(4294967295, Math.trunc(Number(event.target.value)))))} />
+              <input type="number" min="0" max="4294967295" value={config.seed ?? ''} placeholder="Random each run"
+                onChange={(event) => {
+                  const value = event.target.value
+                  update('seed')(value === '' ? null : Math.max(0, Math.min(4294967295, Math.trunc(Number(value)))))
+                }} />
             </label>
             <label className="toggle data-toggle">
               <span><strong>World Bank baselines</strong><small>Starting profiles · applies on restart</small></span>

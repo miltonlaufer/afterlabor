@@ -22,7 +22,7 @@ export const fiscalSettings = [
 ]
 
 const common = {
-  equity: false, aiAdaptive: true, hostileStory: false, regulationOverrides: {}, observed: true, delay: 1, endDate: '2122-07-22', safeguards: 80, seed: 7117,
+  equity: false, aiAdaptive: true, hostileStory: true, regulationOverrides: {}, observed: true, delay: 1, endDate: '2122-07-22', safeguards: 80, seed: null,
   levy: 6, payout: 3.5, cash: 70, warrant: 0.75, cap: 10, estate: 55, impacts: {},
 }
 
@@ -86,6 +86,7 @@ export const outcomeIds = [1, 2, 3, 24, 7, 8, 9, 21, 22, 25, 26, 23, 11, 12, 19,
 export const groups = ['Economy', 'Society', 'Risk', 'Sovereign equity']
 export const speeds = [1, 7, 30, 120, 365, 1825]
 export const defaultSpeed = 120
+export const hostileAIId = 10
 export const concentrationId = 11
 export const incomeShareId = 24
 export const famineId = 25

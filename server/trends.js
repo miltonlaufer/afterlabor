@@ -2,19 +2,20 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { deathsId, metrics } from '../src/config.js'
-import { presetLabels, trendInterval, trendVersion } from '../src/trend-format.js'
+import { deathsId, hostileAIId, metrics } from '../src/config.js'
+import { presetLabels, previousTrendVersion, trendInterval, trendVersion } from '../src/trend-format.js'
 
 function decode(text) {
   try { return JSON.parse(text) } catch { return null }
 }
 
 function valid(row) {
-  return [1, trendVersion].includes(row?.version) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
+  return [1, previousTrendVersion, trendVersion].includes(row?.version) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
     && typeof row.run === 'string' && /^[a-f0-9]{32}$/.test(row.run)
     && Number.isInteger(row.year) && row.year >= trendInterval && row.year <= 200 && row.year % trendInterval === 0
     && typeof row.adjusted === 'boolean' && Array.isArray(row.values) && row.values.length === metrics.length
     && row.values.every((value, id) => Number.isFinite(value) && Math.abs(value) <= (id === deathsId ? 1e11 : 50))
+    && (row.version !== trendVersion || [0, 1].includes(row.values[hostileAIId]))
 }
 
 function json(res, code, body, headers = {}) {
@@ -39,9 +40,9 @@ async function openTrends(directory) {
   }
 }
 
-function summarize(db) {
+function summarize(db, version) {
   const scenarios = Object.fromEntries(Object.keys(presetLabels).map(preset => [preset, []]))
-  const rows = db.prepare('SELECT * FROM trend_totals WHERE version = ? ORDER BY preset, year').all(trendVersion)
+  const rows = db.prepare('SELECT * FROM trend_totals WHERE version = ? ORDER BY preset, year').all(version)
   for (const row of rows) {
     scenarios[row.preset].push({ year: row.year, samples: row.samples, adjustedSamples: row.adjusted_samples,
       values: sumColumns.map(column => row[column] / row.samples) })
@@ -70,10 +71,14 @@ function saveSnapshot(db, { version, preset, run, year, adjusted, values }) {
 export async function presetTrends(req, res, env) {
   const directory = env.AFTERLABOR_TRENDS_DIRECTORY || join(homedir(), '.config', 'afterlabor', 'trends')
   if (req.method === 'GET') {
+    const versionParam = new URL(req.url, 'http://localhost').searchParams.get('version') ?? String(trendVersion)
+    if (![String(previousTrendVersion), String(trendVersion)].includes(versionParam)) {
+      return json(res, 400, { error: 'Unknown trend version' })
+    }
     try {
       const db = await openTrends(directory)
       try {
-        return json(res, 200, { intervalYears: trendInterval, scenarios: summarize(db) })
+        return json(res, 200, { intervalYears: trendInterval, scenarios: summarize(db, Number(versionParam)) })
       } finally {
         db.close()
       }
