@@ -1,6 +1,6 @@
 # Afterlabor
 
-![Afterlabor’s world map after about 11 simulated years, showing GDP changes by region and markers for fictional events.](public/assets/afterlabor-share-v2.jpg)
+![Afterlabor’s world map after about 11 simulated years, showing neo-feudal concentration by region and markers for fictional events.](public/assets/afterlabor-share-v3.jpg)
 
 **An atlas of possible AI futures.**
 
@@ -91,9 +91,9 @@ The **AI weight reviews** panel shows the five most recent reviews below Scenari
 
 The base rollout slider sets the underlying speed. The rollout slowdown reduces that same rate, with the highest slowdown cutting the base rate by 95%. Domestic regulation applies separately to each region’s own government. A selected region can override the default. International regulation represents coordination between governments. Most settings apply to future days of the current run. Changing the starting data requires a reset or restart.
 
-The map opens with the world aggregate selected and **Deaths Δ** as the default fill. **Fill** controls the country colors. **Circles** controls a separate layer whose marker size shows the magnitude of the chosen value. A fixed color scale helps compare dates. The current-range scale shows differences between regions at one date. Use the scroll wheel or pinch to zoom, drag to move a zoomed map, and use **Clear country** in the map header to return to the world aggregate.
+The map opens with the world aggregate selected and **Deaths Δ** as the default fill. **Fill** controls the country colors. The global and map readouts highlight neo-feudal concentration. Blue-collar and white-collar job losses are both available in the region readout and as map fills. A fixed color scale helps compare dates. The current-range scale shows differences between regions at one date. Use the scroll wheel or pinch to zoom, drag to move a zoomed map, and use **Clear country** in the map header to return to the world aggregate.
 
-The incident overlay shows the latest fictional incident of each selected category in each region over the previous 180 simulated days. Legend counts cover the full run to date. The hostile AI storyline is optional and starts disabled. If it triggers, its modeled disruption fades over five simulated years.
+The incident overlay shows the latest fictional incident of each selected category in each region over the previous 180 simulated days. Legend counts cover the full run to date. Dispatches illustrate the continuous risk indices, which drive the other model effects. The hostile AI storyline starts disabled. If it triggers, the five-year shock raises cyber, terrorism, and conflict pressure and has secondary effects on biothreats and nuclear escalation.
 
 ## Interpret the results
 
@@ -102,10 +102,18 @@ Afterlabor explores the consequences of explicit assumptions. Its coefficients a
 - **GDP impact** compares the current run with the matched no-additional-AI path on the same simulated day. The model accumulates productivity benefits as AI tools are integrated into workflows and subtracts modeled demand, conflict, and policy costs. It abstracts away ordinary economic growth.
 - **Bottom 40% income share** describes how much measured income or consumption goes to the lowest-income two fifths within each region. The world figure averages within-region shares using starting-population weights when World Bank baselines are enabled. The readout shows the starting share and the change in percentage points.
 - **Poverty and severe food insecurity** show changes from the starting population shares in percentage points. For these metrics, +2 percentage points means 2 more people affected per 100. **Famine Δ** shows changes in modeled famine-like conditions from day zero. The [2026 Global Report on Food Crises mid-year update](https://ssa.foodsecurityportal.org/_assets/sites/default/files/2026-10/ce1690en.pdf#page=11) supplies IPC/CH Phase 5 Catastrophe figures for the covered regions. These assessments and projections have different reference periods and serve as a household-level proxy. Regions without a figure and runs with observed baselines disabled use an assumed zero. Headcount changes use starting populations. A sustained rise in food insecurity together with disruption can add exposure, and a sustained fall can reduce the starting exposure. The recovery rule uses a five-percentage-point improvement as the scale for full recovery.
-- **Total deaths** count cumulative all-cause deaths since day zero. **Deaths Δ** subtracts the matched control total. Its adjacent percentage divides that difference by the starting population. World death totals cover regions with population data. Both paths use the same starting population and birth schedule. Births and deaths change the living population daily. Life expectancy is a simplified mortality-based proxy, and the model omits age structure and migration.
+- **Deaths Δ** leads the card and subtracts the matched control total from cumulative all-cause deaths since day zero. The supporting lines show each total and the difference as a percentage of the starting population. World death totals cover regions with population data. Both paths use the same starting population and birth schedule. Births and deaths change the living population daily. Life expectancy is a simplified mortality-based proxy, and the model omits age structure and migration.
 - **Risk, conflict and well-being** use scenario indices. Event glyphs and dispatches represent fictional incidents. An index value and a cumulative case count measure different quantities.
 
 The **Sovereign equity comparison** adapts [Ashish Subedi’s Sovereign Equity After Capitalism](https://asubedi.com.np/blog/sovereign-equity-after-capitalism/). Turn on Sovereign equity to edit the policy settings. The simulation represents a public fund with reserves, citizen dividends and commons spending. It models eligible estates and mature equity with normalized accounts and a trailing five-year payout. The two policy paths share the seed and other settings. If you switch the policy during a run, the paired path also switches in the opposite direction and both policy histories are preserved.
+
+## Preset trends
+
+The worker submits a world snapshot every five simulated years when a run starts from an exact preset and its scenario settings stay untouched. An edit stops further contributions from that run. Start a new run with an untouched preset to contribute again. Playback speed and map controls are independent of eligibility.
+
+The **Preset trends** panel compares mean outcomes by preset and simulated year. Each cell reports the number of unique runs that reached that checkpoint and the number with AI-adjusted weights. Counts can vary by year, and runs that keep fixed weights can repeat the same trajectory. These summaries describe contributed simulations.
+
+The PHP and Node.js backends accept the same `preset-trends.php` requests. They store versioned, append-only JSONL files in a private directory and publish only aggregated values and sample counts. Each snapshot contains a fresh random run identifier, the preset, the simulated year, an AI-adjusted flag, and the world metrics. Set `AFTERLABOR_TRENDS_DIRECTORY` to a writable persistent directory outside the web root. PHP defaults to `.config/afterlabor/trends` under the document root’s parent. Node.js defaults to the same relative path under the service account’s home directory.
 
 ## Architecture and data
 

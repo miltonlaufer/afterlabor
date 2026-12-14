@@ -1,5 +1,6 @@
 import wasmUrl from './model.wasm?url&no-inline'
 import { deathsId, defaultSpeed, fiscalSettings, outcomeIds } from './config'
+import { trackPreset, trendInterval, trendVersion } from './trend-format'
 
 const program = fetch(wasmUrl).then(async (response) => {
   if (!response.ok) throw new Error('The WebAssembly file could not be loaded.')
@@ -27,6 +28,9 @@ let review = null
 let queuedCheckpoint = null
 let adaptive = false
 let endpoint
+let trendsEndpoint
+let trendPreset = null
+let trendRun
 let currentConfig
 let previousSnapshot
 let originalWeights
@@ -82,6 +86,18 @@ function stop() {
 function worldSnapshot() {
   const stride = model.metric_count()
   return Array.from(compared(model, paths[1].engine).subarray(count * stride), (value) => Number(value.toFixed(5)))
+}
+
+function saveTrend(year) {
+  const snapshot = { version: trendVersion, preset: trendPreset, run: trendRun, year,
+    adjusted: reviews.some(entry => entry.applied?.length > 0), values: worldSnapshot() }
+  void fetch(trendsEndpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Afterlabor': 'preset-trends-v1' },
+    body: JSON.stringify(snapshot),
+  }).then(response => {
+    if (response.ok) postMessage({ type: 'trend-saved' })
+  }).catch(() => {})
 }
 
 async function reviewWeights({ day, equity, values, previous }) {
@@ -148,6 +164,7 @@ function discardReviews() {
 function advance(days) {
   for (let i = 0; i < days && model.day() < horizon; i++) {
     for (const { engine } of paths) engine.step()
+    if (trendPreset && model.day() % (trendInterval * 365) === 0) saveTrend(model.day() / 365)
     if (adaptive && model.day() % 365 === 0 && model.day() < horizon) {
       checkpoint()
     }
@@ -220,6 +237,9 @@ self.onmessage = async ({ data }) => {
       runId = data.runId
       const { config, baselines, autoplay } = data
       endpoint = data.endpoint
+      trendsEndpoint = data.trendsEndpoint
+      trendPreset = trackPreset(data.preset, config)
+      trendRun = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
       count = baselines.length
       if (count < 1 || count > model.max_countries()) throw new Error('Invalid map geometry count.')
       for (const path of paths) path.engine.init(count, ...dynamics(config, path))
@@ -246,7 +266,10 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === 'speed') {
       rate = data.value
     } else if (data.runId === runId) {
-      if (data.type === 'configure') applyConfig(data.config, data.horizon, data.reviewProviderReady)
+      if (data.type === 'configure') {
+        trendPreset = trackPreset(data.preset, data.config, trendPreset, Boolean(timer) || model.day() > 0)
+        applyConfig(data.config, data.horizon, data.reviewProviderReady)
+      }
       if (data.type === 'play') play()
       if (data.type === 'pause') stop()
       if (data.type === 'step') {

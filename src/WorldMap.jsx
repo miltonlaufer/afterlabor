@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { antarctica, countries, countryCount, graticule, height, ocean, regionValue, width } from './atlas'
-import { displayValue, incomeShareId, metrics, scenarioDate } from './config'
+import { concentrationId, displayValue, incomeShareId, metrics, scenarioDate } from './config'
 import { mapScale } from './mapScale'
 import Tooltip from './Tooltip'
 
 const eventWindow = 180
 const maxZoom = 4
 const totalsFormat = new Intl.NumberFormat('en-US')
-const hostileTip = 'An optional fictional storyline, triggered by a seeded draw after widespread AI adoption. It temporarily increases modeled disruption and fades over five simulated years.'
+const hostileTip = 'An optional fictional shock that fades over five simulated years. It raises cyber, terrorism, and armed conflict scores, with secondary effects on biothreats and nuclear escalation.'
 const eventKinds = [
   { id: 13, label: 'Armed conflict', color: '#ff9258', path: 'M-4 -4L4 4M4 -4L-4 4' },
   { id: 5, label: 'Terrorism', color: '#ff7294', path: 'M0 -5L5 0L0 5L-5 0Z' },
@@ -25,10 +25,6 @@ function EventGlyph({ kind }) {
       <path d={kind.path} />
     </g>
   )
-}
-
-function circleRadius(level, range) {
-  return 2.4 + 8.6 * Math.sqrt(Math.min(1, level / range))
 }
 
 function touchPair(points) {
@@ -59,7 +55,6 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
   const suppressClick = useRef(false)
   const [hover, setHover] = useState(null)
   const [hoverEvent, setHoverEvent] = useState(null)
-  const [overlay, setOverlay] = useState(2)
   const [relative, setRelative] = useState(false)
   const [fromStart, setFromStart] = useState(true)
   const [hiddenEvents, setHiddenEvents] = useState([])
@@ -67,7 +62,6 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
   const active = countries[country]
   const focused = countries[hoverEvent?.region ?? hover] ?? active
   const lens = metrics[metric]
-  const circleMetric = metrics[overlay]
   const value = (index, id = metric) => regionValue(frame, index, id)
   const fillValue = (index) => regionValue(frame, index, metric, fromStart ? 'changes' : 'values')
   const fillLens = fromStart ? {
@@ -90,15 +84,9 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
   }
   const hasHostileAI = frame?.hostileActive
   const eventTotal = (id) => frame?.eventTotals[countryCount * metrics.length + id] ?? 0
-  const circles = new Map()
   const incidents = []
   for (const { center: [cx, cy], index, name } of countries) {
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue
-    const level = Math.abs(value(index, overlay))
-    if (circleMetric && level > 0.005) {
-      const cell = `${Math.floor(cx * zoom / 45)}:${Math.floor(cy * zoom / 45)}`
-      if (level > (circles.get(cell)?.level ?? 0)) circles.set(cell, { index, cx, cy, level })
-    }
     if (showEvents) {
       const here = eventKinds.flatMap((kind) => {
         const day = recent(index, kind.id)
@@ -110,17 +98,10 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
       })
     }
   }
-  const readoutIds = [...new Set([metric, overlay, 3, 2, 13, 5, 12])].filter((id) => id >= 0).slice(0, 6)
+  const readoutIds = [...new Set([metric, concentrationId, 3, 13, 5, 12])].filter((id) => id >= 0).slice(0, 6)
   const readoutIndex = focused?.index ?? countryCount
   const focusedEventDay = hoverEvent && recent(hoverEvent.region, hoverEvent.kind)
   const legendUnit = fillLens.unit === 'index' ? 'index' : fillLens.unit === 'points' ? 'pts' : ''
-
-  function activateMarker(event, index) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      selectCountry(index)
-    }
-  }
 
   function panTo(cx, cy) {
     setPanCenter([
@@ -248,12 +229,6 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
             {metrics.map((item, index) => <option value={index} key={item.label}>{item.label}</option>)}
           </select>
         </label>
-        <label><span>Circles</span>
-          <select aria-label="Circle overlay" value={overlay} onChange={(event) => setOverlay(Number(event.target.value))}>
-            <option value="-1">Off</option>
-            {[2, 1, 21, 22, 25, 26, 27, 23, 24, 4, 5, 6, 12, 19, 13, 14].map((id) => <option value={id} key={id}>{metrics[id].label}</option>)}
-          </select>
-        </label>
         <div className="region-tools">
           <label><span>Region</span>
             <select aria-label="Select region" value={country} onChange={(event) => {
@@ -302,19 +277,6 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
                 <circle className="island" cx={cx} cy={cy} r="1.7" fill={scale.color(fillValue(index))} />}
             </g>
           ))}
-          <g className="impact-circles">
-            {[...circles.values()].map(({ index, cx, cy, level }) => {
-              const label = `${countries[index].name} · ${circleMetric.label} · ${displayValue(value(index, overlay), circleMetric)}${circleMetric.unit === 'index' ? ' / 100' : ''}`
-              return (
-                <Tooltip key={index} text={label}>
-                  <circle className="impact-circle" cx={cx} cy={cy} r={circleRadius(level, circleMetric.range) / zoom}
-                    role="button" aria-label={label} tabIndex={index === country ? 0 : -1}
-                    onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)}
-                    onKeyDown={(event) => activateMarker(event, index)} onClick={() => selectCountry(index)} />
-                </Tooltip>
-              )
-            })}
-          </g>
           {pin && <g className="map-pin" transform={`translate(${active.center[0]} ${active.center[1]}) scale(${1 / zoom})`}>
             <circle r="14" /><circle r="4" />
             <path d="M-20 0h8M12 0h8M0-20v8M0 12v8" />
@@ -343,12 +305,6 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
             setZoom(1)
           }}>⌖</button></Tooltip>
         </div>
-        {circleMetric && focused && Number.isFinite(value(readoutIndex, overlay)) && (
-          <div className="circle-inspector">
-            <strong>{focused.name}</strong>
-            <span>{circleMetric.label} <b>{displayValue(value(readoutIndex, overlay), circleMetric)}{circleMetric.unit === 'index' ? ' / 100' : ''}</b></span>
-          </div>
-        )}
       </div>
       <div className="map-legend">
         <Tooltip text={fromStart ? 'Red is a worsening outcome, green is an improvement, and neutral means no change from the starting values.'
@@ -372,25 +328,6 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
           </label>
         </div>
       </div>
-      {circleMetric && <div className="circle-key">
-        <div><strong>Gold circles · {circleMetric.label}</strong><small>{circleMetric.signed
-          ? 'Size shows how much it changed. Hover or tap for the direction.'
-          : 'Hover or tap for the region and value.'}</small></div>
-        <Tooltip text="Circle sizes use a fixed scale. Zoom in to separate nearby markers.">
-          <div className="circle-sizes" tabIndex={0}>
-            {[0.2, 0.5, 1].map((fraction) => {
-              const level = fraction * circleMetric.range
-              const radius = circleRadius(level, circleMetric.range)
-              return <span key={fraction}>
-                <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
-                  <circle cx="12" cy="12" r={radius} className="impact-circle" />
-                </svg>
-                {displayValue(level, { ...circleMetric, signed: false })}{fraction === 1 ? '+' : ''}
-              </span>
-            })}
-          </div>
-        </Tooltip>
-      </div>}
       <div className="event-controls">
         <label><input type="checkbox" checked={showEvents} onChange={(event) => setShowEvents(event.target.checked)} /> Events · last {eventWindow} days</label>
         <span>Counts · worldwide since day zero</span>

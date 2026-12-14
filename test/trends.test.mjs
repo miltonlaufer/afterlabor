@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { createAfterlaborServer } from '../server/index.js'
+import { metrics, presets } from '../src/config.js'
+import { trackPreset } from '../src/trend-format.js'
+
+test('only an unchanged preset can keep making contributions during its run', () => {
+  const { drift, rush } = presets
+  assert.equal(trackPreset('drift', drift), 'drift')
+  assert.equal(trackPreset('rush', rush, 'drift', true), null)
+  assert.equal(trackPreset('drift', drift, null, true), null)
+  assert.equal(trackPreset('drift', { ...drift, aiAdaptive: false }), null)
+  assert.equal(trackPreset('drift', { ...drift, regulationOverrides: { 0: 12 } }), null)
+  assert.equal(trackPreset('drift', { ...drift, impacts: { 11: 98 } }), null)
+})
+
+test('the trend endpoint persists verified checkpoints and averages unique runs by preset and year', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'afterlabor-trends-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const server = createAfterlaborServer({ env: { AFTERLABOR_TRENDS_DIRECTORY: directory } })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const endpoint = `http://127.0.0.1:${server.address().port}/preset-trends.php`
+  const first = { version: 1, preset: 'drift', run: 'a'.repeat(32), year: 5, adjusted: false, values: Array(metrics.length).fill(0.2) }
+  const save = row => fetch(endpoint, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Afterlabor': 'preset-trends-v1' }, body: JSON.stringify(row) })
+  assert.equal((await save({ ...first, year: 3 })).status, 400)
+  assert.equal((await save({ ...first, preset: 'custom' })).status, 400)
+  assert.equal((await save(first)).status, 201)
+  assert.equal((await save(first)).status, 201)
+  assert.equal((await save({ ...first, run: 'b'.repeat(32), adjusted: true, values: Array(metrics.length).fill(0.6) })).status, 201)
+  assert.equal((await save({ ...first, year: 10 })).status, 201)
+  assert.equal((await save({ ...first, preset: 'rush' })).status, 201)
+  const result = await (await fetch(endpoint)).json()
+  assert.deepEqual(result.scenarios.drift.map(({ year, samples, adjustedSamples, values }) => [year, samples, adjustedSamples, values[11]]),
+    [[5, 2, 1, 0.4], [10, 1, 0, 0.2]])
+  assert.equal(result.scenarios.rush[0].samples, 1)
+  assert.deepEqual(result.scenarios.compact, [])
+  assert.deepEqual(Object.keys(result.scenarios.drift[0]), ['year', 'samples', 'adjustedSamples', 'values'])
+})

@@ -366,22 +366,19 @@ progress::-moz-progress-bar { background: var(--green); }
 .human-outcomes h2 span { color: var(--muted); font-weight: 400; }
 .human-outcomes .world-signals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .human-outcomes strong { font-size: clamp(13px, 2.2vw, 22px); }
-.human-outcomes [data-impact="higher"]:not(.death-summary) strong,
-.death-summary[data-impact="higher"] .death-difference { color: var(--gold); }
+.human-outcomes [data-impact="higher"] strong { color: var(--gold); }
 .human-outcomes button small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
-.death-summary strong, .death-summary small b { color: var(--ink); }
-.death-summary small b { white-space: nowrap; }
-.human-outcomes .death-comparison {
-  margin-top: 5px;
-  padding: 3px 6px;
-  border-left: 2px solid #4a9b80;
-  background: #122a23;
-  color: var(--ink);
-}
+.death-summary small b { color: var(--ink); white-space: nowrap; }
 .deaths-share { display: inline; color: inherit; font-size: .75em; white-space: nowrap; }
 .equity-comparison { padding: 8px 10px; }
 .equity-comparison summary { color: var(--green); cursor: pointer; font-size: 11px; }
 .equity-comparison .quiet-note { margin: 8px 0; }
+.trend-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.trend-controls label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 10px; }
+.trend-controls select { max-width: 220px; }
+.trend-controls button { font-size: 10px; }
+.trend-panel td small { display: block; color: var(--muted); margin-top: 3px; }
+.trend-panel td strong { color: var(--green); font-weight: 500; }
 .equity-table { overflow-x: auto; }
 .equity-table table { width: 100%; border-collapse: collapse; font-size: 10px; text-align: left; }
 .equity-table th, .equity-table td { border-top: 1px solid var(--line); padding: 4px; }
@@ -547,30 +544,11 @@ progress::-moz-progress-bar { background: var(--green); }
 }
 
 main > .timeline { margin-bottom: 12px; }
-.map-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.map-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .map-tools label { width: auto; }
 .map-tools label:last-child { justify-content: flex-end; }
 .map-tools select { width: 100%; }
 .scale-select { display: flex; align-items: center; gap: 7px; }
-.impact-circle { fill: #f5de9320; stroke: #f5de93ce; stroke-width: 1.15; vector-effect: non-scaling-stroke; }
-.impact-circles .impact-circle { cursor: pointer; }
-.impact-circles .impact-circle:hover, .impact-circles .impact-circle:focus-visible { fill: #f5de9360; stroke: #ffe6a3; stroke-width: 2; }
-.circle-inspector {
-  position: absolute;
-  left: 18px;
-  bottom: 11px;
-  max-width: calc(100% - 36px);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  background: #0b1c16ee;
-  border: 1px solid #6c6646;
-  padding: 5px 7px;
-  color: var(--ink);
-  font-size: 10px;
-  pointer-events: none;
-}
-.circle-inspector b { color: var(--gold); }
 .event-glyph circle { fill: #081412; stroke: currentColor; stroke-width: 1.15; }
 .event-glyph path { fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
 .map-event { cursor: pointer; }
@@ -602,11 +580,6 @@ main > .timeline { margin-bottom: 12px; }
 }
 .event-controls > label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .event-controls input { accent-color: var(--green); margin: 0; }
-.circle-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px; padding: 7px 10px; border-top: 1px solid var(--line); font-size: 10px; color: var(--muted); }
-.circle-key strong { color: var(--gold); font-weight: 500; }
-.circle-key small { display: block; margin-top: 2px; font-size: 9px; }
-.circle-sizes, .circle-sizes span { display: flex; align-items: center; gap: 4px; }
-.circle-sizes { gap: 9px; color: var(--gold); white-space: nowrap; }
 .tooltip {
   z-index: 20;
   max-width: min(250px, calc(100vw - 20px));
@@ -648,7 +621,6 @@ main > .timeline { margin-bottom: 12px; }
   .map-tools { gap: 4px; }
   .scale-select { gap: 3px; }
   .map-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .circle-key { font-size: 9px; }
 }
 
 .ai-toggle { margin: 0 0 8px; }

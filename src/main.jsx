@@ -6,7 +6,8 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
 import { baselineCount, countries, countryBaselines, countryCount, prepareAtlas, regionValue } from './atlas'
 import Controls, { SimulationAction } from './Controls'
-import { deathShareId, deathsId, defaultSpeed, displayValue, famineId, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
+import { concentrationId, deathShareId, deathsId, defaultSpeed, displayValue, famineId, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
+import PresetTrends from './PresetTrends'
 import { famineBaselines, famineSourceUrl } from './famine-baseline'
 import Readout from './Readout'
 import { datasets, research } from './sources'
@@ -165,9 +166,10 @@ function WeightReviews({ frame, start, horizon }) {
   )
 }
 
-const globalSignals = [[incomeShareId, 'World bottom 40% income share'], [3, 'Global GDP impact'], [2, 'White-collar losses'], [23, 'Life expectancy change']]
-const humanSignals = [[21, 'Poverty Δ'], [famineId, 'Famine Δ'], [deathsId, 'Total deaths since day zero']]
+const globalSignals = [[incomeShareId, 'World bottom 40% income share'], [3, 'Global GDP impact'], [concentrationId, 'Neo-feudal concentration'], [23, 'Life expectancy change']]
+const humanSignals = [[21, 'Poverty Δ'], [famineId, 'Famine Δ'], [deathsId, 'Deaths Δ']]
 const aiEndpoint = new URL('adapt-weights.php', document.baseURI).href
+const trendsEndpoint = new URL('preset-trends.php', document.baseURI).href
 const unavailableReview = {
   php_curl_unavailable: 'This host needs the PHP cURL extension.',
   ollama_model_unavailable: 'The server could not reach the configured Ollama model.',
@@ -190,7 +192,7 @@ function HumanOutcomes({ country, frame, metric, selectMetric, observed }) {
           const available = Number.isFinite(value)
           const share = isDeaths ? regionValue(frame, country, deathShareId) : undefined
           const tip = isDeaths && !available && frame ? 'A population baseline is unavailable for this region.'
-            : isDeaths ? 'Cumulative deaths from all causes. The baseline uses the same assumptions with no additional AI adoption.'
+            : isDeaths ? 'Cumulative all-cause deaths compared with the same scenario without additional AI adoption.'
               : metrics[id].tip
           return (
             <Tooltip key={id} text={tip}>
@@ -198,14 +200,12 @@ function HumanOutcomes({ country, frame, metric, selectMetric, observed }) {
                 className={isDeaths ? 'death-summary' : undefined}
                 data-impact={value > 0 ? 'higher' : value < 0 ? 'lower' : 'steady'}>
                 <span>{label}</span>
-                <strong>{isDeaths
-                  ? displayValue(available ? frame.deathTotals[country * 2] : undefined, peopleCountFormat)
-                  : displayValue(value, metrics[id])}</strong>
+                <strong>{displayValue(value, metrics[id])}</strong>
                 {isDeaths ? available && (
                   <>
+                    <small>{displayValue(share, metrics[deathShareId])} of starting population</small>
+                    <small>Scenario total <b>{displayValue(frame.deathTotals[country * 2], peopleCountFormat)}</b></small>
                     <small>Without additional AI <b>{displayValue(frame.deathTotals[country * 2 + 1], peopleCountFormat)}</b></small>
-                    <small className="death-comparison">Difference <b className="death-difference">{displayValue(value, metrics[id])}</b>
-                      {' · '}{displayValue(share, metrics[deathShareId])} of starting population</small>
                   </>
                 ) : isFamine && frame && hasPopulation ? (
                   <>
@@ -251,6 +251,7 @@ function App() {
   const [startingObserved, setStartingObserved] = useState(presets.drift.observed)
   const [preset, setPreset] = useState('drift')
   const [frame, setFrame] = useState(null)
+  const [trendRevision, setTrendRevision] = useState(0)
   const [start, setStart] = useState(startOfToday)
   const [speed, setSpeed] = useState(defaultSpeed)
   const [country, setCountry] = useState(countryCount)
@@ -267,20 +268,21 @@ function App() {
     worker.current = engine
     engine.onmessage = ({ data }) => {
       if (data.type === 'error') setError(data.message)
+      else if (data.type === 'trend-saved') setTrendRevision(revision => revision + 1)
       else if (data.runId === generation.current) setFrame(data)
     }
     engine.onerror = () => setError('The simulation worker could not start.')
-    engine.postMessage({ type: 'initialize', runId: generation.current, config: presets.drift, reviewProviderReady: false,
-      horizon: simulationDays(startOfToday(), presets.drift.endDate), endpoint: aiEndpoint, baselines: countryBaselines })
+    engine.postMessage({ type: 'initialize', runId: generation.current, config: presets.drift, preset: 'drift', reviewProviderReady: false,
+      horizon: simulationDays(startOfToday(), presets.drift.endDate), endpoint: aiEndpoint, trendsEndpoint, baselines: countryBaselines })
     return () => engine.terminate()
   }, [])
 
   useEffect(() => {
     worker.current?.postMessage({
-      type: 'configure', runId: generation.current, config, reviewProviderReady,
+      type: 'configure', runId: generation.current, config, preset, reviewProviderReady,
       horizon: simulationDays(start, config.endDate),
     })
-  }, [config, start, reviewProviderReady])
+  }, [config, preset, start, reviewProviderReady])
 
   useEffect(() => {
     setReviewProviderReady(false)
@@ -311,8 +313,8 @@ function App() {
     setStartingObserved(config.observed)
     setFrame(null)
     worker.current.postMessage({
-      type: 'initialize', runId: generation.current, config, reviewProviderReady, baselines: countryBaselines, autoplay,
-      horizon: simulationDays(anchor, config.endDate), endpoint: aiEndpoint,
+      type: 'initialize', runId: generation.current, config, preset, reviewProviderReady, baselines: countryBaselines, autoplay,
+      horizon: simulationDays(anchor, config.endDate), endpoint: aiEndpoint, trendsEndpoint,
     })
   }
 
@@ -405,6 +407,7 @@ function App() {
                 )
               })}
             </div>
+            <PresetTrends endpoint={trendsEndpoint} revision={trendRevision} />
             <EquityComparison country={country} frame={frame} equity={config.equity} delay={config.delay} />
             <Dispatches events={frame?.events ?? []} start={start}
               choose={(region, lens) => { setCountry(region); setMetric(lens) }} />

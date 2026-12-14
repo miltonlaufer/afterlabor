@@ -2,11 +2,12 @@ import { fiscalSettings, metrics, outcomeIds, presets, settings } from './config
 import { sovereignEquityUrl } from './sources'
 import { countries } from './atlas'
 import Tooltip from './Tooltip'
+import { presetLabels } from './trend-format'
 
 const scenarioOptions = [
-  { id: 'drift', name: 'Current', tip: 'A scenario that extends assumed current trends, with moderate AI rollout and regulation, limited international coordination, and sovereign equity off.' },
-  { id: 'rush', name: 'Rush', tip: 'Fast AI rollout, weak regulation, more jobs displaced by automation, and sovereign equity off.' },
-  { id: 'compact', name: 'Coordinated', tip: 'Stronger domestic and international regulation, more investment in education and health, and sovereign equity enabled.' },
+  { id: 'drift', tip: 'A scenario that extends assumed current trends, with moderate AI rollout and regulation, limited international coordination, and sovereign equity off.' },
+  { id: 'rush', tip: 'Fast AI rollout, weak regulation, more jobs displaced by automation, and sovereign equity off.' },
+  { id: 'compact', tip: 'Stronger domestic and international regulation, more investment in education and health, and sovereign equity enabled.' },
 ]
 
 export function Slider({ label, tip, value, onChange, min = 0, max = 100, step = 1, suffix = '%', disabled }) {
@@ -48,10 +49,10 @@ export default function Controls({ config, country, preset, setPreset, change, c
         <fieldset className="preset-set">
           <legend>{preset ? 'Starting scenario' : 'Starting scenario · Custom'}</legend>
           <div className="presets">
-            {scenarioOptions.map(({ id, name, tip }) => (
+            {scenarioOptions.map(({ id, tip }) => (
               <Tooltip key={id} text={tip}>
                 <button type="button" aria-pressed={preset === id} onClick={() => setPreset(id, presets[id])}>
-                  {preset === id && <span className="preset-marker" aria-hidden="true">✓</span>}{name}
+                  {preset === id && <span className="preset-marker" aria-hidden="true">✓</span>}{presetLabels[id]}
                 </button>
               </Tooltip>
             ))}
@@ -101,7 +102,7 @@ export default function Controls({ config, country, preset, setPreset, change, c
           <div className="details-body">
             {settings.slice(7).map(settingSlider)}
             <label className="toggle data-toggle">
-              <span><strong>Hostile AI storyline</strong><small>Optional fictional global shock</small></span>
+              <span><strong>Hostile AI storyline</strong><small>Optional shock to cyber, terrorism, and conflict scores</small></span>
               <input type="checkbox" checked={config.hostileStory} onChange={(event) => update('hostileStory')(event.target.checked)} />
               <span className="switch" aria-hidden="true" />
             </label>

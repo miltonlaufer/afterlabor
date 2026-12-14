@@ -85,6 +85,7 @@ export const outcomeIds = [1, 2, 3, 24, 7, 8, 9, 21, 22, 25, 26, 23, 11, 12, 19,
 export const groups = ['Economy', 'Society', 'Risk', 'Sovereign equity']
 export const speeds = [1, 7, 30, 120, 365, 1825]
 export const defaultSpeed = 120
+export const concentrationId = 11
 export const incomeShareId = 24
 export const famineId = 25
 export const deathsId = 26

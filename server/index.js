@@ -5,6 +5,7 @@ import { extname, resolve } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { reviewWeights } from './review.js'
+import { presetTrends } from './trends.js'
 
 const builtFrontend = fileURLToPath(new URL('../dist/', import.meta.url))
 const contentTypes = {
@@ -38,6 +39,7 @@ export function createAfterlaborServer({
       const path = pathname.slice(prefix.length)
       // Keep builds interchangeable with PHP hosting.
       if (path === '/adapt-weights.php') return await reviewWeights(req, res, env, request)
+      if (path === '/preset-trends.php') return await presetTrends(req, res, env)
       if (req.method !== 'GET' && req.method !== 'HEAD') return status(res, 405, { Allow: 'GET, HEAD' })
       const index = path === '/' || path === '/index.html'
       const asset = /^\/assets\/([\w-][\w.-]*)$/.exec(path)?.[1]
