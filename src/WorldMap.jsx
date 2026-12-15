@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { antarctica, countries, countryCount, graticule, height, ocean, regionValue, width } from './atlas'
-import { concentrationId, displayValue, incomeShareId, metrics, scenarioDate } from './config'
+import { concentrationId, displayValue, hostileAIId, incomeShareId, metrics, scenarioDate } from './config'
 import { mapScale } from './mapScale'
 import { concentrationComparison } from './concentration'
 import Tooltip from './Tooltip'
@@ -345,7 +345,7 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
               </button>
             </Tooltip>
           ))}
-          {eventTotal(10) > 0 && <span className="global-total">Hostile AI {totalsFormat.format(eventTotal(10))}</span>}
+          <span className="global-total">Hostile AI {totalsFormat.format(eventTotal(hostileAIId))}</span>
         </div>
       </div>
       <div className="map-summary" aria-label="Map region outcomes">
