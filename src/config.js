@@ -22,6 +22,7 @@ export const fiscalSettings = [
 ]
 
 const common = {
+  researchPath: 'baseline',
   equity: false, aiAdaptive: true, hostileStory: true, regulationOverrides: {}, observed: true, delay: 1, endDate: '2122-07-22', safeguards: 80, seed: null,
   levy: 6, payout: 3.5, cash: 70, warrant: 0.75, cap: 10, estate: 55, impacts: {},
 }

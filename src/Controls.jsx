@@ -3,6 +3,7 @@ import { sovereignEquityUrl } from './sources'
 import { countries } from './atlas'
 import Tooltip from './Tooltip'
 import { presetLabels } from './trend-format'
+import { researchPathways } from './research-pathways'
 
 const scenarioOptions = [
   { id: 'drift', tip: 'A scenario that extends assumed current trends, with moderate AI rollout and regulation, limited international coordination, and sovereign equity off.' },
@@ -29,11 +30,12 @@ export function SimulationAction({ action, ready }) {
   )
 }
 
-export default function Controls({ config, country, preset, setPreset, change, changeImpact, primaryAction, baselinePending, ready, aiConnection, minimumEndDate }) {
+export default function Controls({ config, country, preset, setPreset, change, changeImpact, primaryAction, baselinePending, ready, aiConnection, minimumEndDate, frontierProgress, trainingPaused }) {
   const update = (key) => (value) => change(key, value)
   const settingSlider = ({ key, ...setting }) => (
     <Slider key={key} {...setting} value={config[key]} onChange={update(key)} />
   )
+  const pathway = researchPathways[config.researchPath]
   const region = countries[country]
   const regulation = config.regulationOverrides[country]
   function setRegulation(value) {
@@ -58,6 +60,19 @@ export default function Controls({ config, country, preset, setPreset, change, c
             ))}
           </div>
         </fieldset>
+        <div className="research-path">
+          <label>Research pathway
+            <select value={config.researchPath} onChange={(event) => update('researchPath')(event.target.value)}>
+              {Object.entries(researchPathways).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          {pathway.source && <>
+            <p className="quiet-note">{pathway.description}</p>
+            <p className="quiet-note">Frontier progress {Math.round((frontierProgress ?? 0) * 100)}%
+              {trainingPaused && ' · Frontier training paused'}</p>
+            <a href={pathway.source} target="_blank" rel="noopener noreferrer">Read the original ↗</a>
+          </>}
+        </div>
         <div className="sliders">{settings.slice(0, 7).map(settingSlider)}</div>
         {region && <details className="settings-details">
           <summary>Domestic regulation for {region.name}</summary>

@@ -8,7 +8,7 @@ import Tooltip from './Tooltip'
 const eventWindow = 180
 const maxZoom = 4
 const totalsFormat = new Intl.NumberFormat('en-US')
-const hostileTip = 'An optional fictional shock that fades over five simulated years. It raises cyber, terrorism, and armed conflict scores, with secondary effects on biothreats and nuclear escalation.'
+const hostileTip = 'An optional fictional shock that fades over five simulated years, or two with Plan A safeguards. It raises cyber, terrorism, and armed conflict scores, with secondary effects on biothreats and nuclear escalation.'
 const hostileEventKind = { color: '#ffcfad', path: 'M-5 0Q0-6 5 0Q0 6-5 0ZM0-1V1' }
 const eventKinds = [
   { id: 13, label: 'Armed conflict', color: '#ff9258', path: 'M-4 -4L4 4M4 -4L-4 4' },

@@ -11,6 +11,7 @@ import { previousTrendVersion, trackPreset, trendVersion } from '../src/trend-fo
 test('only an unchanged preset can keep making contributions during its run', () => {
   const { drift, rush } = presets
   assert.equal(trackPreset('drift', drift), 'drift')
+  assert.equal(trackPreset('drift', { ...drift, researchPath: 'race' }), null)
   assert.equal(trackPreset('drift', { ...drift, seed: 7117 }), null)
   assert.equal(trackPreset('drift', { ...drift, hostileStory: false }), null)
   assert.equal(trackPreset('rush', rush, 'drift', true), null)

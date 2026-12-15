@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { researchSchedule } from '../src/research-pathways.js'
 
 const wasmUrl = new URL('../src/model.wasm', import.meta.url)
 const metrics = 28
@@ -100,6 +101,64 @@ test('hostile AI occurrence varies with the seed and slows with AI rollout', asy
   for (let day = 0; day < 365 * 6; day++) model.step()
   assert.equal(model.hostile_active(), 0)
   assert.equal(model.hostile_triggered(), 1)
+})
+
+test('research pathways change the frontier timeline and feed through to model outcomes', async () => {
+  const { instance: { exports: model } } = await WebAssembly.instantiate(await readFile(wasmUrl))
+  const start = Date.parse('2026-12-15')
+  function runPath(path, seed = 7117, adoption = 0.8) {
+    model.init(4, seed, adoption, 0.8, 0.4, 0.5, 0, 0.75, 0.1, 0.8)
+    model.set_research_path(...researchSchedule(path, start))
+  }
+  function advanceTo(date) {
+    const target = (Date.parse(date) - start) / 86_400_000
+    while (model.day() < target) model.step()
+  }
+  const value = id => new Float64Array(model.memory.buffer, model.values_ptr(), 5 * metrics)[4 * metrics + id]
+  runPath('baseline')
+  advanceTo('2028-07-01')
+  const baselineAdoption = value(0)
+  runPath('race')
+  advanceTo('2028-07-01')
+  assert.equal(model.frontier_progress(), 1)
+  assert.ok(value(0) > baselineAdoption)
+
+  runPath('planA')
+  advanceTo('2029-03-01')
+  const pauseAdoption = value(0)
+  assert.equal(model.frontier_progress(), 0.25)
+  assert.equal(model.training_paused(), 1)
+  advanceTo('2029-09-30')
+  assert.equal(model.frontier_progress(), 0.25)
+  assert.equal(model.training_paused(), 1)
+  assert.ok(value(0) > pauseAdoption)
+  advanceTo('2029-10-01')
+  assert.equal(model.training_paused(), 0)
+  advanceTo('2033-01-01')
+  assert.equal(value(17), 0)
+  advanceTo('2034-01-01')
+  assert.ok(value(17) > 0)
+  assert.equal(value(16), 0)
+  assert.ok(model.frontier_progress() < 1)
+  advanceTo('2040-01-01')
+  assert.equal(model.frontier_progress(), 1)
+
+  runPath('planA', 7117, 0)
+  advanceTo('2041-01-01')
+  assert.equal(value(17), 0)
+  assert.equal(model.hostile_triggered(), 0)
+
+  const seeds = Array.from({ length: 32 }, (_, id) => id * 541 + 19)
+  function triggerCount(path) {
+    return seeds.filter(seed => {
+      runPath(path, seed)
+      advanceTo('2031-01-01')
+      return model.hostile_triggered()
+    }).length
+  }
+  const raceCount = triggerCount('race')
+  assert.ok(raceCount > triggerCount('planA'))
+  assert.ok(raceCount < seeds.length)
 })
 
 test('domestic and international rules change the trajectory and outcome controls can zero a channel', async () => {

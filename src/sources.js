@@ -1,3 +1,5 @@
+import { researchPathways } from './research-pathways'
+
 export const sovereignEquityUrl = 'https://asubedi.com.np/blog/sovereign-equity-after-capitalism/'
 
 export const datasets = [
@@ -43,6 +45,12 @@ export const datasets = [
 ]
 
 export const research = [
+  ['AI Futures Project · 2025', 'AI 2027',
+    'https://ai-2027.com/',
+    'A scenario forecast with race and slowdown endings. The race ending informs the atlas’s faster frontier takeoff and higher loss-of-control risk.'],
+  ['AI Futures Project · 2026', 'AI 2040: Plan A',
+    researchPathways.planA.source,
+    'A policy proposal that informs the temporary training pause, transparent and reversible frontier development, and the permit-funded Citizen’s Dividend.'],
   ['Yanis Varoufakis · 2023', 'Technofeudalism: What Killed Capitalism',
     'https://www.yanisvaroufakis.eu/2023/09/07/technofeudalism-has-just-arrived/',
     'Informs the premise that platform-based concentration already exists at day zero. The starting scores are illustrative and use income shares as a proxy.'],

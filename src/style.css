@@ -150,6 +150,11 @@ h1 span { color: var(--green); }
   letter-spacing: .1em;
 }
 .heading-symbol { color: var(--green); font-size: 16px; line-height: 1; }
+.research-path { margin-bottom: 12px; }
+.research-path label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+.research-path select { width: 100%; }
+.research-path p { margin: 6px 0; }
+.research-path a { color: var(--green); font-size: 10px; }
 .controls-body { padding: 12px; }
 .preset-set { margin: 0; border: 0; padding: 0; }
 .preset-set legend, .slider-line, .seed-label {

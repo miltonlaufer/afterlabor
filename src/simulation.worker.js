@@ -1,3 +1,4 @@
+import { researchSchedule } from './research-pathways'
 import wasmUrl from './model.wasm?url&no-inline'
 import { deathsId, defaultSpeed, fiscalSettings, hostileAIId, outcomeIds } from './config'
 import { trackPreset, trendInterval, trendVersion } from './trend-format'
@@ -30,6 +31,7 @@ let adaptive = false
 let endpoint
 let trendsEndpoint
 let trendPreset = null
+let simulationStart
 let automaticSeed
 let trendRun
 let currentConfig
@@ -72,6 +74,7 @@ function publish() {
     events.push({ id: i, day: log[offset], country: log[offset + 1], metric: log[offset + 2] })
   }
   postMessage({ type: 'frame', runId, day: model.day(), values, changes, alternative, deathTotals, famineTotals, events, eventDates, eventTotals,
+    frontierProgress: model.frontier_progress(), trainingPaused: Boolean(model.training_paused()),
     hostileActive: Boolean(model.hostile_active()), seed: currentConfig.seed ?? automaticSeed,
     running: Boolean(timer), reviewDay: review && !review.ignored ? review.day : null,
     queuedReviewDay: queuedCheckpoint?.day, adaptive, reviews },
@@ -204,10 +207,12 @@ function applyConfig(config, nextHorizon, reviewProviderReady) {
   horizon = nextHorizon
   const rules = [config.brake, config.domestic, config.international, config.concentration,
     config.education, config.health]
+  const pathway = researchSchedule(config.researchPath, simulationStart)
   for (const path of paths) {
     const { engine } = path
     engine.set_dynamics(...dynamics(config, path))
     engine.set_hostile_story(Boolean(config.hostileStory))
+    engine.set_research_path(...pathway)
     rules.forEach((value, i) => engine.set_rule(i, value / 100))
     fiscalSettings.forEach(({ key }, i) => engine.set_fiscal(i, config[key] / 100))
     for (let i = 0; i < count; i++) engine.set_domestic(i, (config.regulationOverrides?.[i] ?? -100) / 100)
@@ -243,6 +248,7 @@ self.onmessage = async ({ data }) => {
       trendsEndpoint = data.trendsEndpoint
       trendPreset = trackPreset(data.preset, config)
       trendRun = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+      simulationStart = data.start
       automaticSeed = crypto.getRandomValues(new Uint32Array(1))[0]
       count = baselines.length
       if (count < 1 || count > model.max_countries()) throw new Error('Invalid map geometry count.')

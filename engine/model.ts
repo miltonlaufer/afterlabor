@@ -56,7 +56,16 @@ let tailRisk: f64 = 0
 let rollout: f64 = 0
 let safeguards: f64 = 0
 let hostileStart: i32 = 0
+let hostileDuration: i32 = 1825
 let hostileStory: bool = true
+enum ResearchPath { Baseline, Race, PlanA }
+let researchPath: ResearchPath = ResearchPath.Baseline
+let researchStart: i32 = 0
+let firstMilestone: i32 = 0
+let trainingResumes: i32 = 0
+let planTakeoff: i32 = 0
+let dividendStarts: i32 = 0
+
 let totalStartingPopulation: f64 = 0
 
 export function day(): i32 { return elapsed }
@@ -155,9 +164,31 @@ export function set_domestic(i: i32, value: f64): void {
   if (i >= 0 && i < countries) domesticRegulation[i] = value < 0 ? -1 : unit(value)
 }
 export function set_hostile_story(enabled: bool): void { hostileStory = enabled }
+export function set_research_path(path: ResearchPath, start: i32, milestone: i32, resume: i32, takeoff: i32, dividend: i32): void {
+  researchPath = path
+  researchStart = start
+  firstMilestone = milestone
+  trainingResumes = resume
+  planTakeoff = takeoff
+  dividendStarts = dividend
+}
+export function training_paused(): bool {
+  return researchPath == ResearchPath.PlanA && elapsed >= firstMilestone && elapsed < trainingResumes
+}
+function milestoneProgress(start: i32, end: i32): f64 {
+  return unit(<f64>(elapsed - start) / max<f64>(1, end - start))
+}
+export function frontier_progress(): f64 {
+  if (researchPath == ResearchPath.Race) return milestoneProgress(researchStart, firstMilestone)
+  if (researchPath == ResearchPath.PlanA) {
+    return 0.25 * milestoneProgress(researchStart, firstMilestone)
+      + 0.75 * milestoneProgress(trainingResumes, planTakeoff)
+  }
+  return 0
+}
 export function hostile_triggered(): bool { return hostileStart > 0 }
 export function hostile_active(): bool {
-  return hostileStory && tailRisk > 0 && hostileStart > 0 && elapsed - hostileStart < 1825
+  return hostileStory && tailRisk > 0 && hostileStart > 0 && elapsed - hostileStart < hostileDuration
 }
 export function set_rule(i: i32, value: f64): void {
   if (i >= 0 && i < rules.length) rules[i] = unit(value)
@@ -209,7 +240,9 @@ export function init(
   elapsed = 0
   eventCount = 0
   hostileStart = 0
+  hostileDuration = 1825
   hostileStory = true
+  researchPath = ResearchPath.Baseline
   totalStartingPopulation = 0
   set_dynamics(runSeed, adoption, replacement, institutions, competition, policy, extreme, delay, guardrails)
   for (let m = 0; m < METRICS; m++) impacts[m] = 1
@@ -299,16 +332,27 @@ export function step(): void {
   const growth = adoptionRate * (1 - 0.95 * rules[0])
   const effectiveRivalry = rivalry * (1 - 0.84 * rules[2])
   const worldAdoption = values[countries * METRICS + M.Adoption]
-  const canTurnHostile = hostileStory && years > 3 && hostileStart == 0 && growth > 0
-    && worldAdoption > 0.55 && tailRisk > 0
-  const advancement = unit((worldAdoption - 0.55) / 0.45)
+  const frontier = frontier_progress()
+  const planA = researchPath == ResearchPath.PlanA
+  const race = researchPath == ResearchPath.Race
+  const guardedResearch = planA && elapsed >= firstMilestone
+  const deploymentGrowth = growth * (1 + frontier * (race ? 0.90 : 0.45))
+  const adoptionExposure = unit((worldAdoption - 0.55) / 0.45)
+  // Research scenarios can expose frontier labs before widespread public adoption.
+  // Model transparency as lower exposure once training resumes under safeguards.
+  const advancement = race ? 3.5 * frontier : planA ? frontier * frontier * (guardedResearch ? 0.18 : 1) : adoptionExposure
+  const eligible = researchPath == ResearchPath.Baseline ? years > 3 && worldAdoption > 0.55 : frontier > 0 && !training_paused()
+  const canTurnHostile = hostileStory && eligible && hostileStart == 0 && growth > 0 && tailRisk > 0
   const hostileChance = tailRisk * growth * impacts[M.HostileAI] * (1 - 0.7 * rules[2]) * advancement * 0.00055
   if (canTurnHostile && random(seed ^ (<u32>elapsed * 0x332680a9)) < hostileChance) {
     hostileStart = elapsed
+    // Reversible infrastructure limits how long the fictional shock persists.
+    hostileDuration = guardedResearch ? 730 : 1825
     log(-1, M.HostileAI)
   }
 
-  const hostilePhase = hostile_active() ? unit(1 - <f64>(elapsed - hostileStart) / 1825.0) : 0
+  const hostilePhase = hostile_active() ? unit(1 - <f64>(elapsed - hostileStart) / <f64>hostileDuration) : 0
+  const dividendRate = planA ? 0.03 * unit(<f64>(elapsed - dividendStarts) / 365.0) : 0
   for (let i = 0; i < countries; i++) {
     const row = i * METRICS
     const p = i * 6
@@ -323,7 +367,7 @@ export function step(): void {
     const regulation = domesticRegulation[i] < 0 ? rules[1] : domesticRegulation[i]
     const adoption = values[row + M.Adoption]
     const ceiling = 0.70 + 0.25 * access
-    const nextAdoption = unit(adoption + DAILY * growth * (1 - 0.18 * regulation) * (0.28 + access * 0.72)
+    const nextAdoption = unit(adoption + DAILY * deploymentGrowth * (1 - 0.18 * regulation) * (0.28 + access * 0.72)
       * max<f64>(0, ceiling - adoption) * (0.52 + adoption) * (1 + 0.12 * noise))
     const shift = nextAdoption - (0.06 + 0.32 * access)
     const adaptation = unit(0.48 * resilience + 0.42 * stability + 0.18 * regulation)
@@ -355,7 +399,9 @@ export function step(): void {
       // A new fund has a zero balance in every pre-launch month of the window.
       payoutBasis[i] = fundTotals[i] / <f64>SAMPLES
     }
-    const cash = fiscal[2] * payoutRate * payoutBasis[i]
+    // Permit fees fund a separate dividend and leave the sovereign equity fund intact.
+    const permitDividend = dividendRate * shift
+    const cash = fiscal[2] * payoutRate * payoutBasis[i] + permitDividend
     const commons = (1 - fiscal[2]) * payoutRate * payoutBasis[i]
     const security = unit(11 * (cash * (1 - 0.55 * rigidity * (1 - safeguards)) + commons)) * (0.65 + 0.35 * adaptation)
     const publicCapacity = unit(25 * commons + 0.07 * policy * safeguards * shift)
@@ -384,7 +430,7 @@ export function step(): void {
       * (0.52 * grassroots + 0.36 * cyber + 0.27 * shift) + 0.31 * hostile))
     const nuclear = unit(impacts[M.Nuclear] * tailRisk * war * war * (0.48 + 0.52 * effectiveRivalry))
     // Demand utilization tracks household pressure. Only a share passes through to output.
-    const outputDrag = 0.20 * (1 - demand) + 0.018 * war + 0.06 * hostile + 0.20 * levy
+    const outputDrag = 0.20 * (1 - demand) + 0.018 * war + 0.06 * hostile + 0.20 * (levy + permitDividend)
     const gdp = impacts[M.GDP] * ((1 + integratedProductivity[i]) * (1 - outputDrag) - 1
       + 0.003 * shift * (noise + sharedNoise))
     const education = impacts[M.Education] * (shift * (0.15 + 0.40 * rules[4] + adaptation * 0.55)

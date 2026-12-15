@@ -93,7 +93,7 @@ The base rollout slider sets the underlying speed. The rollout slowdown reduces 
 
 The map opens with the world aggregate selected and **Deaths Δ** as the default fill. **Fill** controls the country colors. The global and map readouts highlight neo-feudal concentration. Blue-collar and white-collar job losses are both available in the region readout and as map fills. A fixed color scale helps compare dates. The current-range scale shows differences between regions at one date. Use the scroll wheel or pinch to zoom, drag to move a zoomed map, and use **Clear country** in the map header to return to the world aggregate.
 
-The incident overlay shows the latest fictional incident of each selected category in each region over the previous 180 simulated days. Legend counts cover the full run to date. Dispatches illustrate the continuous risk indices, which drive the other model effects. All presets allow one probabilistic hostile AI event. After year three and above 55% average AI adoption, the daily chance rises with adoption and effective rollout speed. Stronger international regulation reduces it. These probabilities are scenario assumptions. Turn the storyline off under Advanced assumptions. If it triggers, the five-year shock raises cyber, terrorism, and conflict pressure and has secondary effects on biothreats and nuclear escalation.
+The incident overlay shows the latest fictional incident of each selected category in each region over the previous 180 simulated days. Legend counts cover the full run to date. Dispatches illustrate the continuous risk indices, which drive the other model effects. All presets allow one probabilistic hostile AI event. After year three and above 55% average AI adoption, the daily chance rises with adoption and effective rollout speed. Stronger international regulation reduces it. These probabilities are scenario assumptions. Turn the storyline off under Advanced assumptions. If it triggers, the shock raises cyber, terrorism, and conflict pressure and has secondary effects on biothreats and nuclear escalation.
 
 ## Interpret the results
 
@@ -108,6 +108,15 @@ Afterlabor explores the consequences of explicit assumptions. Its coefficients a
 The **Sovereign equity comparison** adapts [Ashish Subedi’s Sovereign Equity After Capitalism](https://asubedi.com.np/blog/sovereign-equity-after-capitalism/). Turn on Sovereign equity to edit the policy settings. The simulation represents a public fund with reserves, citizen dividends and commons spending. It models eligible estates and mature equity with normalized accounts and a trailing five-year payout. The two policy paths share the seed and other settings. If you switch the policy during a run, the paired path also switches in the opposite direction and both policy histories are preserved.
 
 **Neo-feudal concentration** uses an illustrative 0–100 index. [Yanis Varoufakis’s *Technofeudalism*](https://www.yanisvaroufakis.eu/2023/09/07/technofeudalism-has-just-arrived/) informs the premise that concentrated platform power already exists. The model uses the bottom 40% income share as a proxy to set a starting score between 10 and 30 points. This scale is a modeling assumption. In the readouts, a drop from the starting score is green, no change is neutral, and an increase shades from amber to red at 50 index points.
+
+## Research pathways
+
+The **Research pathway** control applies a published scenario to the current run. The atlas uses a few calendar milestones and illustrative coefficients. It continues to simulate adoption, economic outcomes, and the optional loss-of-control event day by day.
+
+- **AI 2027 · Race** accelerates frontier research from mid-2027 and reaches its superintelligence milestone in mid-2028. Rising frontier capability speeds modeled deployment and raises the chance of the optional hostile AI event. The original forecast also includes a slowdown ending. [Original forecast and Race ending](https://ai-2027.com/race)
+- **AI 2040 · Plan A** holds frontier progress steady during the March–October 2029 training pause. Existing AI remains available and can spread. The model represents transparency as a lower chance of loss of control and reversibility as a shorter shock if it occurs. Controlled frontier progress resumes towards the 2040 milestone. From 2033, simulated permit revenue phases in a Citizen’s Dividend, with a separate flow from the Sovereign equity fund. [Original policy proposal](https://ai-2040.com/) · [Policy summary](https://ai-2040.com/summary)
+
+The headline dates are scenario inputs. The authors’ narrative outcomes and economic magnitudes remain separate from the atlas’s calculations. Choosing a research pathway makes the run custom so the existing preset trends retain their meaning.
 
 ## Preset trends
 

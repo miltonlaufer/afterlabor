@@ -273,8 +273,9 @@ function App() {
       else if (data.runId === generation.current) setFrame(data)
     }
     engine.onerror = () => setError('The simulation worker could not start.')
-    engine.postMessage({ type: 'initialize', runId: generation.current, config: presets.drift, preset: 'drift', reviewProviderReady: false,
-      horizon: simulationDays(startOfToday(), presets.drift.endDate), endpoint: aiEndpoint, trendsEndpoint, baselines: countryBaselines })
+    const anchor = startOfToday()
+    engine.postMessage({ type: 'initialize', start: anchor, runId: generation.current, config: presets.drift, preset: 'drift', reviewProviderReady: false,
+      horizon: simulationDays(anchor, presets.drift.endDate), endpoint: aiEndpoint, trendsEndpoint, baselines: countryBaselines })
     return () => engine.terminate()
   }, [])
 
@@ -314,7 +315,7 @@ function App() {
     setStartingObserved(config.observed)
     setFrame(null)
     worker.current.postMessage({
-      type: 'initialize', runId: generation.current, config, preset, reviewProviderReady, baselines: countryBaselines, autoplay,
+      type: 'initialize', start: anchor, runId: generation.current, config, preset, reviewProviderReady, baselines: countryBaselines, autoplay,
       horizon: simulationDays(anchor, config.endDate), endpoint: aiEndpoint, trendsEndpoint,
     })
   }
@@ -385,7 +386,7 @@ function App() {
           <WorldMap frame={frame} start={start} metric={metric} country={country} selectMetric={setMetric} selectCountry={setCountry} />
           <Controls config={config} country={country} preset={preset} change={change} changeImpact={changeImpact} baselinePending={baselinePending}
             aiConnection={aiConnection} minimumEndDate={new Date(start + 86_400_000).toISOString().slice(0, 10)}
-            ready={ready} setPreset={(id, settings) => {
+            ready={ready} frontierProgress={frame?.frontierProgress} trainingPaused={frame?.trainingPaused} setPreset={(id, settings) => {
               setPreset(id)
               setConfig((current) => ({ ...settings, aiAdaptive: current.aiAdaptive, endDate: current.endDate,
                 regulationOverrides: current.regulationOverrides }))
