@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { concentrationId, displayValue, hostileAIId, metrics } from './config'
-import { hostileFrequencyVersion, presetLabels, trendCohorts, trendInterval, trendVersion } from './trend-format'
+import { averageTrendRuns, presetLabels, publishedTrendVersions, trendInterval } from './trend-format'
 
 const presets = Object.entries(presetLabels)
 
@@ -10,49 +10,41 @@ export default function PresetTrends({ endpoint, revision }) {
   const [error, setError] = useState(false)
   const [metric, setMetric] = useState(concentrationId)
   const [refresh, setRefresh] = useState(0)
-  const [version, setVersion] = useState(trendVersion)
-  const showsHostileFrequency = version >= hostileFrequencyVersion
-  const outcome = (id) => id === hostileAIId && showsHostileFrequency
+  const outcome = (id) => id === hostileAIId
     ? { label: 'Runs with a hostile AI event', unit: '%' } : metrics[id]
 
   useEffect(() => {
     if (!open) return
     const request = new AbortController()
-    const url = new URL(endpoint, window.location.href)
-    url.searchParams.set('version', version)
-    fetch(url, { signal: request.signal })
-      .then(async response => {
-        if (!response.ok) throw new Error('Trend data unavailable')
-        const data = await response.json()
-        if (!data.scenarios) throw new Error('Trend data unavailable')
-        setResult(data.scenarios)
-        setError(false)
-      })
-      .catch(() => { if (!request.signal.aborted) setError(true) })
+    Promise.all(publishedTrendVersions.map(async version => {
+      const url = new URL(endpoint, window.location.href)
+      url.searchParams.set('version', version)
+      const response = await fetch(url, { signal: request.signal })
+      if (!response.ok) throw new Error('Trend data unavailable')
+      const data = await response.json()
+      if (!data.scenarios) throw new Error('Trend data unavailable')
+      return { version, scenarios: data.scenarios }
+    })).then(cohorts => {
+      if (request.signal.aborted) return
+      setResult(averageTrendRuns(cohorts))
+      setError(false)
+    }).catch(() => { if (!request.signal.aborted) setError(true) })
     return () => request.abort()
-  }, [endpoint, open, refresh, revision, version])
+  }, [endpoint, open, refresh, revision])
 
   const checkpoints = presets.map(([id]) => new Map((result?.[id] ?? []).map(row => [row.year, row])))
   const years = [...new Set(checkpoints.flatMap(rows => [...rows.keys()]))].sort((a, b) => a - b)
   return (
     <details className="panel equity-comparison trend-panel" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Preset trends</summary>
-      <p className="quiet-note">World averages from saved preset runs, sampled every {trendInterval} simulated years while settings stay untouched. Each cell shows how many runs contributed and how many had AI weight adjustments.</p>
+      <p className="quiet-note">World averages from saved preset runs across model versions, sampled every {trendInterval} simulated years while settings stay untouched. Each cell shows how many runs contributed and how many had AI weight adjustments.</p>
       <div className="trend-controls">
-        <label>Model version <select value={version} onChange={(event) => {
-          setResult(null)
-          setError(false)
-          setVersion(Number(event.target.value))
-        }}>
-          {trendCohorts.map(({version: id, label}) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
         <label>Outcome <select value={metric} onChange={event => setMetric(Number(event.target.value))}>
           {metrics.map((_, id) => <option value={id} key={id}>{outcome(id).label}</option>)}
         </select></label>
         <button type="button" className="region-clear" onClick={() => setRefresh(count => count + 1)}>Refresh trends</button>
       </div>
-      <p className="quiet-note">Choose which version’s saved runs to view. This only changes the trend table.</p>
-      {metric === hostileAIId && showsHostileFrequency && <p className="quiet-note">Share of runs in which the event had occurred by that checkpoint.</p>}
+      {metric === hostileAIId && <p className="quiet-note">Share of runs in which the event had occurred by that checkpoint.</p>}
       {error && <p className="quiet-note" role="status">Saved trends are unavailable.</p>}
       {!error && !result && <p className="quiet-note" role="status">Loading saved trends…</p>}
       {result && !years.length && !error && <p className="quiet-note">No snapshots yet. The first is saved at year {trendInterval} of an untouched preset run.</p>}

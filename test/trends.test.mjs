@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createAfterlaborServer } from '../server/index.js'
 import { hostileAIId, metrics, presets } from '../src/config.js'
-import { hostileFrequencyVersion, trackPreset, trendVersion } from '../src/trend-format.js'
+import { averageTrendRuns, hostileFrequencyVersion, trackPreset, trendVersion } from '../src/trend-format.js'
 
 test('only an unchanged preset can keep making contributions during its run', () => {
   const { drift, rush } = presets
@@ -19,6 +19,27 @@ test('only an unchanged preset can keep making contributions during its run', ()
   assert.equal(trackPreset('drift', { ...drift, aiAdaptive: false }), null)
   assert.equal(trackPreset('drift', { ...drift, regulationOverrides: { 0: 12 } }), null)
   assert.equal(trackPreset('drift', { ...drift, impacts: { 11: 98 } }), null)
+})
+
+test('unified trends weight each version by its number of runs', () => {
+  const values = (score, hostileShare) => Array.from(metrics, (_, id) => id === hostileAIId ? hostileShare : score)
+  const cohorts = [
+    { version: 2, scenarios: { drift: [
+      { year: 5, samples: 3, adjustedSamples: 1, values: values(0.5, 0) },
+      { year: 10, samples: 1, adjustedSamples: 0, values: values(0.5, 0) },
+    ], rush: [], compact: [] } },
+    { version: 3, scenarios: { drift: [
+      { year: 5, samples: 1, adjustedSamples: 1, values: values(0.5, 1) },
+    ], rush: [], compact: [] } },
+    { version: 4, scenarios: { drift: [
+      { year: 5, samples: 4, adjustedSamples: 1, values: values(-0.25, 0.5) },
+    ], rush: [], compact: [] } },
+  ]
+  const { drift, rush } = averageTrendRuns(cohorts)
+  assert.deepEqual(drift.map(({ year, samples, adjustedSamples, values: scores }) =>
+    [year, samples, adjustedSamples, scores[7], scores[hostileAIId]]),
+  [[5, 8, 3, 0.125, 0.375], [10, 1, 0, 0.5, 0]])
+  assert.deepEqual(rush, [])
 })
 
 test('the trend endpoint persists verified checkpoints and averages unique runs by preset and year', async (t) => {

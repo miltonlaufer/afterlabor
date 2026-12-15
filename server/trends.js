@@ -3,16 +3,16 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { deathsId, hostileAIId, metrics } from '../src/config.js'
-import { hostileFrequencyVersion, presetLabels, trendCohorts, trendInterval, trendVersion } from '../src/trend-format.js'
+import { hostileFrequencyVersion, presetLabels, publishedTrendVersions, trendInterval, trendVersion } from '../src/trend-format.js'
 
 function decode(text) {
   try { return JSON.parse(text) } catch { return null }
 }
 
-const publishedVersions = trendCohorts.map(({ version }) => String(version))
+const publishedVersions = publishedTrendVersions.map(String)
 
 function valid(row) {
-  return (row?.version === 1 || trendCohorts.some(({ version }) => version === row?.version)) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
+  return (row?.version === 1 || publishedTrendVersions.includes(row?.version)) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
     && typeof row.run === 'string' && /^[a-f0-9]{32}$/.test(row.run)
     && Number.isInteger(row.year) && row.year >= trendInterval && row.year <= 200 && row.year % trendInterval === 0
     && typeof row.adjusted === 'boolean' && Array.isArray(row.values) && row.values.length === metrics.length
