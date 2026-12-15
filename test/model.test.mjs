@@ -103,6 +103,29 @@ test('hostile AI occurrence varies with the seed and slows with AI rollout', asy
   assert.equal(model.hostile_triggered(), 1)
 })
 
+test('learning can gain in stable conditions and decline under crisis despite high AI adoption', async () => {
+  const { instance: { exports: model } } = await WebAssembly.instantiate(await readFile(wasmUrl))
+  function education(adoption, hostileStory, conflictWeight, learningWeight = 1) {
+    model.init(4, 7117, adoption, 0.57, 0.51, 0.85, 0, 0.75, 0.1, 0.8)
+    model.set_hostile_story(hostileStory)
+    model.set_rule(4, 0.50)
+    model.set_impact(7, learningWeight)
+    model.set_impact(13, conflictWeight)
+    for (let day = 0; day < 365 * 25; day++) model.step()
+    const world = new Float64Array(model.memory.buffer, model.values_ptr(), 5 * metrics).slice(4 * metrics)
+    return { adoption: world[0], education: world[7], war: world[13] }
+  }
+  const stable = education(0.92, false, 0)
+  const crisis = education(0.92, true, 1.5)
+  assert.equal(stable.adoption, crisis.adoption)
+  assert.ok(crisis.adoption > 0.8)
+  assert.ok(stable.education > 0)
+  assert.ok(crisis.war > stable.war)
+  assert.ok(crisis.education < 0)
+  assert.equal(education(0.92, true, 1.5, 0).education, 0)
+  assert.equal(education(0, false, 0).education, 0)
+})
+
 test('research pathways change the frontier timeline and feed through to model outcomes', async () => {
   const { instance: { exports: model } } = await WebAssembly.instantiate(await readFile(wasmUrl))
   const start = Date.parse('2026-12-15')

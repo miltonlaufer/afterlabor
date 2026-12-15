@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { concentrationId, displayValue, hostileAIId, metrics } from './config'
-import { presetLabels, previousTrendVersion, trendInterval, trendVersion } from './trend-format'
+import { hostileFrequencyVersion, presetLabels, trendCohorts, trendInterval, trendVersion } from './trend-format'
 
 const presets = Object.entries(presetLabels)
 
@@ -11,7 +11,8 @@ export default function PresetTrends({ endpoint, revision }) {
   const [metric, setMetric] = useState(concentrationId)
   const [refresh, setRefresh] = useState(0)
   const [version, setVersion] = useState(trendVersion)
-  const outcome = (id) => id === hostileAIId && version === trendVersion
+  const showsHostileFrequency = version >= hostileFrequencyVersion
+  const outcome = (id) => id === hostileAIId && showsHostileFrequency
     ? { label: 'Runs with a hostile AI event', unit: '%' } : metrics[id]
 
   useEffect(() => {
@@ -43,15 +44,15 @@ export default function PresetTrends({ endpoint, revision }) {
           setError(false)
           setVersion(Number(event.target.value))
         }}>
-          <option value={trendVersion}>Current model</option>
-          <option value={previousTrendVersion}>Previous model</option>
+          {trendCohorts.map(({version: id, label}) => <option key={id} value={id}>{label}</option>)}
         </select></label>
         <label>Outcome <select value={metric} onChange={event => setMetric(Number(event.target.value))}>
           {metrics.map((_, id) => <option value={id} key={id}>{outcome(id).label}</option>)}
         </select></label>
         <button type="button" className="region-clear" onClick={() => setRefresh(count => count + 1)}>Refresh trends</button>
       </div>
-      {metric === hostileAIId && version === trendVersion && <p className="quiet-note">Share of runs in which the event had occurred by that checkpoint.</p>}
+      <p className="quiet-note">Choose which version’s saved runs to view. This only changes the trend table.</p>
+      {metric === hostileAIId && showsHostileFrequency && <p className="quiet-note">Share of runs in which the event had occurred by that checkpoint.</p>}
       {error && <p className="quiet-note" role="status">Saved trends are unavailable.</p>}
       {!error && !result && <p className="quiet-note" role="status">Loading saved trends…</p>}
       {result && !years.length && !error && <p className="quiet-note">No snapshots yet. The first is saved at year {trendInterval} of an untouched preset run.</p>}

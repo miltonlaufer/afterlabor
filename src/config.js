@@ -8,7 +8,7 @@ export const settings = [
   { key: 'competition', label: 'Geopolitical rivalry', tip: 'Background competition and conflict pressure.' },
   { key: 'extreme', label: 'Extreme scenario intensity', tip: 'Weight of fictional nuclear escalation and the optional hostile AI storyline. Zero disables these effects.' },
   { key: 'concentration', label: 'Capital concentration', tip: 'How much AI ownership concentrates as adoption grows.' },
-  { key: 'education', label: 'Education investment', tip: 'Capacity to translate AI access into learning gains.' },
+  { key: 'education', label: 'Education investment', tip: 'Improves the learning benefits of AI where people can access education.' },
   { key: 'health', label: 'Health investment', tip: 'Capacity to translate AI access into health gains.' },
 ]
 
@@ -52,7 +52,8 @@ export const metrics = [
   { label: 'Cyberattacks', unit: 'index', range: 0.65, group: 'Risk', tone: 'harm', event: 'Cyber incident' },
   { label: 'Terrorist attacks', unit: 'index', range: 0.55, group: 'Risk', tone: 'harm', event: 'Terror incident' },
   { label: 'AI-enabled bioweapon terrorism', unit: 'index', range: 0.25, group: 'Risk', tone: 'harm', event: 'Biothreat incident' },
-  { label: 'Education', unit: 'points', range: 0.65, group: 'Society', signed: true },
+  { label: 'Education', unit: 'points', range: 0.65, group: 'Society', signed: true,
+    tip: 'Net change in modeled learning conditions since day zero, in index points. Conflict, rising poverty and food insecurity, and hostile AI can interrupt education and reduce access to AI-assisted learning.' },
   { label: 'Mental health', unit: 'points', range: 0.45, group: 'Society', signed: true },
   { label: 'Physical health', unit: 'points', range: 0.35, group: 'Society', signed: true },
   { label: 'Conscious AI turns hostile', unit: 'index', range: 1, group: 'Risk', tone: 'harm', event: 'Hostile AI branch' },

@@ -1,7 +1,7 @@
 <?php
 // Compatible with the legacy PHP host. Store snapshots outside the document root.
-const TRENDS_VERSION = 3;
-const TRENDS_PREVIOUS_VERSION = 2;
+const TRENDS_VERSION = 4;
+const TRENDS_HOSTILE_FREQUENCY_VERSION = 3;
 const TRENDS_HOSTILE_AI = 10;
 const TRENDS_INTERVAL = 5;
 const TRENDS_METRICS = 28;
@@ -17,7 +17,7 @@ function trends_reply($status, $value)
 function trends_valid($row, $presets)
 {
     if (!is_array($row) || !isset($row['version'], $row['preset'], $row['run'], $row['year'], $row['adjusted'], $row['values'])
-        || !in_array($row['version'], array(1, TRENDS_PREVIOUS_VERSION, TRENDS_VERSION), true) || !in_array($row['preset'], $presets, true)
+        || !in_array($row['version'], array(1, 2, TRENDS_HOSTILE_FREQUENCY_VERSION, TRENDS_VERSION), true) || !in_array($row['preset'], $presets, true)
         || !is_string($row['run']) || !preg_match('/^[a-f0-9]{32}$/D', $row['run'])
         || !is_int($row['year']) || $row['year'] < TRENDS_INTERVAL || $row['year'] > 200 || $row['year'] % TRENDS_INTERVAL !== 0
         || !is_bool($row['adjusted']) || !is_array($row['values']) || array_keys($row['values']) !== range(0, TRENDS_METRICS - 1)) return false;
@@ -26,7 +26,7 @@ function trends_valid($row, $presets)
         $value = $row['values'][$i];
         if ((!is_int($value) && !is_float($value)) || !is_finite($value) || abs($value) > ($i === 26 ? 100000000000 : 50)) return false;
     }
-    return $row['version'] !== TRENDS_VERSION || in_array((float) $row['values'][TRENDS_HOSTILE_AI], array(0.0, 1.0), true);
+    return $row['version'] < TRENDS_HOSTILE_FREQUENCY_VERSION || in_array((float) $row['values'][TRENDS_HOSTILE_AI], array(0.0, 1.0), true);
 }
 
 function trends_open($directory)
@@ -99,7 +99,7 @@ function afterlabor_preset_trends()
     }
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $version = isset($_GET['version']) ? $_GET['version'] : (string) TRENDS_VERSION;
-        if (!in_array($version, array((string) TRENDS_PREVIOUS_VERSION, (string) TRENDS_VERSION), true)) {
+        if (!in_array($version, array('2', (string) TRENDS_HOSTILE_FREQUENCY_VERSION, (string) TRENDS_VERSION), true)) {
             return trends_reply(400, array('error' => 'Unknown trend version'));
         }
         try {

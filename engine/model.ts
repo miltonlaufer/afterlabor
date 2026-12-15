@@ -433,8 +433,6 @@ export function step(): void {
     const outputDrag = 0.20 * (1 - demand) + 0.018 * war + 0.06 * hostile + 0.20 * (levy + permitDividend)
     const gdp = impacts[M.GDP] * ((1 + integratedProductivity[i]) * (1 - outputDrag) - 1
       + 0.003 * shift * (noise + sharedNoise))
-    const education = impacts[M.Education] * (shift * (0.15 + 0.40 * rules[4] + adaptation * 0.55)
-      - displacement * 0.32 + publicCapacity * 0.26)
     const mental = impacts[M.Mental] * (security * 0.46 + shift * 0.14 - displacement * 0.88
       - grassroots * 0.31 - hostile * 0.28)
     const physical = impacts[M.Physical] * (shift * (0.06 + 0.20 * rules[5] + access * 0.22)
@@ -450,6 +448,13 @@ export function step(): void {
       * (1 - 0.45 * adaptation) * (1 - foodBaseline[i]) - 0.16 * publicCapacity)
     const food = unit(foodBaseline[i] + foodChange) - foodBaseline[i]
     const sustainedFood = toward(values[row + M.FoodInsecurity], food, 120)
+    // Existing barriers limit access to AI-assisted learning. New shocks also interrupt schooling.
+    const educationDisruption = unit(0.90 * war + 0.65 * nuclear + 0.40 * hostile
+      + 1.15 * max<f64>(0, sustainedPoverty) + 1.60 * max<f64>(0, sustainedFood))
+    const learningAccess = unit(1 - 0.30 * povertyBaseline[i] - 0.25 * foodBaseline[i] - educationDisruption)
+    const learningGains = shift * (0.15 + 0.40 * rules[4] + adaptation * 0.55) + publicCapacity * 0.26
+    const lostLearning = educationDisruption * (0.85 - 0.30 * adaptation - 0.15 * publicCapacity)
+    const education = impacts[M.Education] * (learningAccess * learningGains - displacement * 0.32 - lostLearning)
     // Exposure can rise with disruption or fall as severe food insecurity recedes.
     const foodShock = max<f64>(0, sustainedFood - (0.045 - 0.020 * foodBaseline[i]))
     const disruption = max<f64>(0, war - 0.15) + 0.18 * nuclear
@@ -483,7 +488,8 @@ export function step(): void {
     values[row + M.Cyber] = toward(values[row + M.Cyber], cyber, 40)
     values[row + M.Terror] = toward(values[row + M.Terror], terror, 65)
     values[row + M.Bio] = toward(values[row + M.Bio], bio, 70)
-    values[row + M.Education] = toward(values[row + M.Education], education, 105)
+    const previousEducation = values[row + M.Education]
+    values[row + M.Education] = toward(previousEducation, education, education < previousEducation ? 105 : 365)
     values[row + M.Mental] = toward(values[row + M.Mental], mental, 50)
     values[row + M.Physical] = toward(values[row + M.Physical], physical, 110)
     values[row + M.HostileAI] = toward(values[row + M.HostileAI], hostile, 25)

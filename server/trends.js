@@ -3,19 +3,21 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { deathsId, hostileAIId, metrics } from '../src/config.js'
-import { presetLabels, previousTrendVersion, trendInterval, trendVersion } from '../src/trend-format.js'
+import { hostileFrequencyVersion, presetLabels, trendCohorts, trendInterval, trendVersion } from '../src/trend-format.js'
 
 function decode(text) {
   try { return JSON.parse(text) } catch { return null }
 }
 
+const publishedVersions = trendCohorts.map(({ version }) => String(version))
+
 function valid(row) {
-  return [1, previousTrendVersion, trendVersion].includes(row?.version) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
+  return (row?.version === 1 || trendCohorts.some(({ version }) => version === row?.version)) && typeof row.preset === 'string' && Object.hasOwn(presetLabels, row.preset)
     && typeof row.run === 'string' && /^[a-f0-9]{32}$/.test(row.run)
     && Number.isInteger(row.year) && row.year >= trendInterval && row.year <= 200 && row.year % trendInterval === 0
     && typeof row.adjusted === 'boolean' && Array.isArray(row.values) && row.values.length === metrics.length
     && row.values.every((value, id) => Number.isFinite(value) && Math.abs(value) <= (id === deathsId ? 1e11 : 50))
-    && (row.version !== trendVersion || [0, 1].includes(row.values[hostileAIId]))
+    && (row.version < hostileFrequencyVersion || [0, 1].includes(row.values[hostileAIId]))
 }
 
 function json(res, code, body, headers = {}) {
@@ -72,7 +74,7 @@ export async function presetTrends(req, res, env) {
   const directory = env.AFTERLABOR_TRENDS_DIRECTORY || join(homedir(), '.config', 'afterlabor', 'trends')
   if (req.method === 'GET') {
     const versionParam = new URL(req.url, 'http://localhost').searchParams.get('version') ?? String(trendVersion)
-    if (![String(previousTrendVersion), String(trendVersion)].includes(versionParam)) {
+    if (!publishedVersions.includes(versionParam)) {
       return json(res, 400, { error: 'Unknown trend version' })
     }
     try {

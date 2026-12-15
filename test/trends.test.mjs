@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createAfterlaborServer } from '../server/index.js'
 import { hostileAIId, metrics, presets } from '../src/config.js'
-import { previousTrendVersion, trackPreset, trendVersion } from '../src/trend-format.js'
+import { hostileFrequencyVersion, trackPreset, trendVersion } from '../src/trend-format.js'
 
 test('only an unchanged preset can keep making contributions during its run', () => {
   const { drift, rush } = presets
@@ -37,7 +37,9 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   assert.equal((await save({ ...first, preset: 'custom' })).status, 400)
   assert.equal((await save({ ...first, values: valuesWith(0.2, 0.5) })).status, 400)
   assert.equal((await save({ ...first, version: 1, year: 15 })).status, 201)
-  assert.equal((await save({ ...first, version: previousTrendVersion, values: valuesWith(0.2, 0.5) })).status, 201)
+  assert.equal((await save({ ...first, version: 2, values: valuesWith(0.2, 0.5) })).status, 201)
+  assert.equal((await save({ ...first, version: hostileFrequencyVersion, values: valuesWith(0.6, 0.5) })).status, 400)
+  assert.equal((await save({ ...first, version: hostileFrequencyVersion, values: valuesWith(0.6, 1) })).status, 201)
   assert.equal((await save(first)).status, 201)
   assert.equal((await save(first)).status, 201)
   assert.equal((await save({ ...first, run: 'b'.repeat(32), adjusted: true, values: valuesWith(0.6, 1) })).status, 201)
@@ -50,9 +52,11 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   assert.deepEqual(result.scenarios.drift.map(({ year, samples, adjustedSamples, values }) => [year, samples, adjustedSamples, values[11]]),
     [[5, 2, 1, 0.4], [10, 1, 0, 0.2]])
   assert.equal(result.scenarios.drift[0].values[hostileAIId], 0.5)
-  const previous = await (await fetch(`${endpoint}?version=${previousTrendVersion}`)).json()
+  const previous = await (await fetch(`${endpoint}?version=2`)).json()
   assert.equal(previous.scenarios.drift[0].samples, 1)
   assert.equal(previous.scenarios.drift[0].values[hostileAIId], 0.5)
+  const priorHostileVersion = await (await fetch(`${endpoint}?version=${hostileFrequencyVersion}`)).json()
+  assert.equal(priorHostileVersion.scenarios.drift[0].values[hostileAIId], 1)
   assert.equal((await fetch(`${endpoint}?version=1`)).status, 400)
   assert.equal(result.scenarios.rush[0].samples, 1)
   assert.deepEqual(result.scenarios.compact, [])
@@ -61,7 +65,7 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
   const { DatabaseSync } = await import('node:sqlite')
   const database = new DatabaseSync(join(directory, 'trends.sqlite3'), { readOnly: true })
   try {
-    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_snapshots').get().count, 6)
+    assert.equal(database.prepare('SELECT count(*) AS count FROM trend_snapshots').get().count, 7)
     assert.equal(database.prepare('SELECT count(*) AS count FROM trend_totals WHERE version = ?').get(trendVersion).count, 3)
   } finally {
     database.close()
