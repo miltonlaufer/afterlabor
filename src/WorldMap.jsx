@@ -9,6 +9,7 @@ const eventWindow = 180
 const maxZoom = 4
 const totalsFormat = new Intl.NumberFormat('en-US')
 const hostileTip = 'An optional fictional shock that fades over five simulated years. It raises cyber, terrorism, and armed conflict scores, with secondary effects on biothreats and nuclear escalation.'
+const hostileEventKind = { color: '#ffcfad', path: 'M-5 0Q0-6 5 0Q0 6-5 0ZM0-1V1' }
 const eventKinds = [
   { id: 13, label: 'Armed conflict', color: '#ff9258', path: 'M-4 -4L4 4M4 -4L-4 4' },
   { id: 5, label: 'Terrorism', color: '#ff7294', path: 'M0 -5L5 0L0 5L-5 0Z' },
@@ -85,6 +86,7 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
   }
   const hasHostileAI = frame?.hostileActive
   const eventTotal = (id) => frame?.eventTotals[countryCount * metrics.length + id] ?? 0
+  const hostileCount = totalsFormat.format(eventTotal(hostileAIId))
   const incidents = []
   for (const { center: [cx, cy], index, name } of countries) {
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue
@@ -345,7 +347,12 @@ export default function WorldMap({ frame, start, metric, selectMetric, country, 
               </button>
             </Tooltip>
           ))}
-          <span className="global-total">Hostile AI {totalsFormat.format(eventTotal(hostileAIId))}</span>
+          <Tooltip text={`Hostile AI · Worldwide count since day zero: ${hostileCount}. ${hostileTip}`}>
+            <span className="global-total" tabIndex={0}>
+              <svg width="16" height="16" viewBox="-9 -9 18 18" aria-hidden="true"><EventGlyph kind={hostileEventKind} /></svg>
+              Hostile AI <strong>{hostileCount}</strong>
+            </span>
+          </Tooltip>
         </div>
       </div>
       <div className="map-summary" aria-label="Map region outcomes">

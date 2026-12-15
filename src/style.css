@@ -20,7 +20,7 @@ button, select, input { font: inherit; }
 button, select { color: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .46; cursor: default; }
-button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible, .global-total:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
 }
@@ -565,8 +565,7 @@ main > .timeline { margin-bottom: 12px; }
   background: #201612;
 }
 .global-event { cursor: help; font-family: inherit; }
-.global-total, .event-keys strong { color: var(--gold); }
-.global-total { font-size: 9px; align-self: center; }
+.event-keys strong { color: var(--gold); }
 .event-controls {
   display: flex;
   flex-wrap: wrap;
@@ -593,7 +592,7 @@ main > .timeline { margin-bottom: 12px; }
 }
 .tooltip-arrow { fill: #426e60; }
 .event-keys { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px; }
-.event-keys button {
+.event-keys :is(button, .global-total) {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -604,7 +603,8 @@ main > .timeline { margin-bottom: 12px; }
   font-size: 9px;
 }
 .event-keys button[aria-pressed=false] { opacity: .48; }
-.event-keys button:hover { color: var(--green); border-color: #4a9b80; }
+.event-keys :is(button, .global-total):hover { color: var(--green); border-color: #4a9b80; }
+.global-total { cursor: help; }
 .map-summary {
   padding: 8px 10px;
   background: #0b1c16;
