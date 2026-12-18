@@ -252,6 +252,7 @@ function App() {
   const [startingObserved, setStartingObserved] = useState(presets.drift.observed)
   const [preset, setPreset] = useState('drift')
   const [frame, setFrame] = useState(null)
+  const [trendBaselines, setTrendBaselines] = useState(null)
   const [trendRevision, setTrendRevision] = useState(0)
   const [start, setStart] = useState(startOfToday)
   const [speed, setSpeed] = useState(defaultSpeed)
@@ -270,7 +271,10 @@ function App() {
     engine.onmessage = ({ data }) => {
       if (data.type === 'error') setError(data.message)
       else if (data.type === 'trend-saved') setTrendRevision(revision => revision + 1)
-      else if (data.runId === generation.current) setFrame(data)
+      else if (data.runId === generation.current) {
+        setFrame(data)
+        if (data.runId === 0 && data.day === 0) setTrendBaselines(data.values.slice(countryCount * metrics.length))
+      }
     }
     engine.onerror = () => setError('The simulation worker could not start.')
     const anchor = startOfToday()
@@ -420,7 +424,7 @@ function App() {
                 )
               })}
             </div>
-            <PresetTrends endpoint={trendsEndpoint} revision={trendRevision} />
+            <PresetTrends endpoint={trendsEndpoint} revision={trendRevision} baselines={trendBaselines} />
             <EquityComparison country={country} frame={frame} equity={config.equity} delay={config.delay} />
             <Dispatches events={frame?.events ?? []} start={start}
               choose={(region, lens) => { setCountry(region); setMetric(lens) }} />

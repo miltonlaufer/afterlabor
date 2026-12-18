@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { concentrationId, displayValue, hostileAIId, metrics } from './config'
+import { trendOutcomeColor } from './trend-colors'
 import { averageTrendRuns, presetLabels, publishedTrendVersions, trendInterval } from './trend-format'
 
 const presets = Object.entries(presetLabels)
 
-export default function PresetTrends({ endpoint, revision }) {
+export default function PresetTrends({ endpoint, revision, baselines }) {
   const [open, setOpen] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(false)
   const [metric, setMetric] = useState(concentrationId)
   const [refresh, setRefresh] = useState(0)
   const outcome = (id) => id === hostileAIId
-    ? { label: 'Runs with a hostile AI event', unit: '%' } : metrics[id]
+    ? { ...metrics[id], label: 'Runs with a hostile AI event', unit: '%' } : metrics[id]
 
   useEffect(() => {
     if (!open) return
@@ -44,6 +45,7 @@ export default function PresetTrends({ endpoint, revision }) {
         </select></label>
         <button type="button" className="region-clear" onClick={() => setRefresh(count => count + 1)}>Refresh trends</button>
       </div>
+      {metric === concentrationId && <p className="quiet-note">Colors compare with the preset starting score. Increases reach red at 50 index points.</p>}
       {metric === hostileAIId && <p className="quiet-note">Share of runs in which the event had occurred by that checkpoint.</p>}
       {error && <p className="quiet-note" role="status">Saved trends are unavailable.</p>}
       {!error && !result && <p className="quiet-note" role="status">Loading saved trends…</p>}
@@ -55,7 +57,7 @@ export default function PresetTrends({ endpoint, revision }) {
             <tr key={year}><th scope="row">{year}</th>{checkpoints.map((rows, index) => {
               const sample = rows.get(year)
               return <td key={presets[index][0]}>{sample ? (
-                <><strong>{displayValue(sample.values[metric], outcome(metric))}</strong>
+                <><strong style={{ color: trendOutcomeColor(sample.values[metric], metric, baselines) }}>{displayValue(sample.values[metric], outcome(metric))}</strong>
                   <small>{sample.samples} {sample.samples === 1 ? 'run' : 'runs'} · {sample.adjustedSamples} AI-adjusted</small></>
               ) : '—'}</td>
             })}</tr>

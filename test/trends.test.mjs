@@ -92,3 +92,20 @@ test('the trend endpoint persists verified checkpoints and averages unique runs 
     database.close()
   }
 })
+
+test('trend colors reflect the direction and severity of outcomes', async () => {
+  const { concentrationId, incomeShareId } = await import('../src/config.js')
+  const { trendOutcomeColor } = await import('../src/trend-colors.js')
+  const baselines = []
+  baselines[concentrationId] = 0.21
+  baselines[incomeShareId] = 0.19
+  assert.equal(trendOutcomeColor(0.65, concentrationId, baselines), '#ff6c77')
+  assert.match(trendOutcomeColor(0.32, concentrationId, baselines), /color-mix/)
+  assert.equal(trendOutcomeColor(0.18, concentrationId, baselines), 'var(--green)')
+  assert.equal(trendOutcomeColor(0.16, incomeShareId, baselines), '#ff6c77')
+  assert.equal(trendOutcomeColor(0.1, 7, baselines), 'var(--green)')
+  assert.equal(trendOutcomeColor(-0.1, 7, baselines), '#ff6c77')
+  assert.equal(trendOutcomeColor(-0.01, 21, baselines), 'var(--green)')
+  assert.equal(trendOutcomeColor(0.03, 27, baselines), '#ff6c77')
+  assert.equal(trendOutcomeColor(0, hostileAIId, baselines), 'var(--muted)')
+})

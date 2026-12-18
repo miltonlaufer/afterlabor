@@ -383,7 +383,7 @@ progress::-moz-progress-bar { background: var(--green); }
 .trend-controls select { max-width: 220px; }
 .trend-controls button { font-size: 10px; }
 .trend-panel td small { display: block; color: var(--muted); margin-top: 3px; }
-.trend-panel td strong { color: var(--green); font-weight: 500; }
+.trend-panel td strong { font-weight: 500; }
 .equity-table { overflow-x: auto; }
 .equity-table table { width: 100%; border-collapse: collapse; font-size: 10px; text-align: left; }
 .equity-table th, .equity-table td { border-top: 1px solid var(--line); padding: 4px; }
