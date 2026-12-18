@@ -525,7 +525,7 @@ progress::-moz-progress-bar { background: var(--green); }
   .date-display > span { flex-direction: column; align-items: start; gap: 1px; }
   .date-display time { font-size: 18px; }
   .dashboard { display: flex; flex-direction: column; align-items: stretch; }
-  .mobile-simulation-action { display: block; }
+  .mobile-simulation-action { display: grid; gap: 8px; }
   .controls-footer > .primary, .controls-footer:not(:has(.pending)) { display: none; }
   .controls-body > .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 9px; }
   .map-tools { gap: 6px; padding: 6px; }

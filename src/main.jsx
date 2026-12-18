@@ -5,7 +5,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
 import { baselineCount, countries, countryBaselines, countryCount, prepareAtlas, regionValue } from './atlas'
-import Controls, { SimulationAction } from './Controls'
+import Controls, { PresetSelector, SimulationAction } from './Controls'
 import { concentrationId, deathShareId, deathsId, defaultSpeed, displayValue, famineId, incomeShareComparison, incomeShareId, metrics, presets, scenarioDate, simulationDays, speeds, startOfToday } from './config'
 import PresetTrends from './PresetTrends'
 import { concentrationColorTip, concentrationComparison } from './concentration'
@@ -320,6 +320,12 @@ function App() {
     })
   }
 
+  function selectPreset(id, settings) {
+    setPreset(id)
+    setConfig((current) => ({ ...settings, aiAdaptive: current.aiAdaptive, endDate: current.endDate,
+      regulationOverrides: current.regulationOverrides }))
+  }
+
   function change(key, value) {
     setConfig((current) => ({ ...current, [key]: value }))
     setPreset(null)
@@ -382,15 +388,14 @@ function App() {
           start={start} send={send} reset={() => startRun(false)} restart={() => startRun(true)} />
         <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} observed={startingObserved} />
         <div className="dashboard">
-          <div className="mobile-simulation-action"><SimulationAction action={primaryAction} ready={ready} /></div>
+          <div className="mobile-simulation-action">
+            <PresetSelector preset={preset} setPreset={selectPreset} />
+            <SimulationAction action={primaryAction} ready={ready} />
+          </div>
           <WorldMap frame={frame} start={start} metric={metric} country={country} selectMetric={setMetric} selectCountry={setCountry} />
           <Controls config={config} country={country} preset={preset} change={change} changeImpact={changeImpact} baselinePending={baselinePending}
             aiConnection={aiConnection} minimumEndDate={new Date(start + 86_400_000).toISOString().slice(0, 10)}
-            ready={ready} frontierProgress={frame?.frontierProgress} trainingPaused={frame?.trainingPaused} setPreset={(id, settings) => {
-              setPreset(id)
-              setConfig((current) => ({ ...settings, aiAdaptive: current.aiAdaptive, endDate: current.endDate,
-                regulationOverrides: current.regulationOverrides }))
-            }} primaryAction={primaryAction} />
+            ready={ready} frontierProgress={frame?.frontierProgress} trainingPaused={frame?.trainingPaused} setPreset={selectPreset} primaryAction={primaryAction} />
           <div className="map-column">
             <div className="world-signals" aria-label="Global indicators">
               {globalSignals.map(([id, label]) => {

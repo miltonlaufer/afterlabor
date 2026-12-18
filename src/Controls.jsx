@@ -22,6 +22,23 @@ export function Slider({ label, tip, value, onChange, min = 0, max = 100, step =
   )
 }
 
+export function PresetSelector({ preset, setPreset }) {
+  return (
+    <fieldset className="preset-set">
+      <legend>{preset ? 'Starting scenario' : 'Starting scenario · Custom'}</legend>
+      <div className="presets">
+        {scenarioOptions.map(({ id, tip }) => (
+          <Tooltip key={id} text={tip}>
+            <button type="button" aria-pressed={preset === id} onClick={() => setPreset(id, presets[id])}>
+              {preset === id && <span className="preset-marker" aria-hidden="true">✓</span>}{presetLabels[id]}
+            </button>
+          </Tooltip>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export function SimulationAction({ action, ready }) {
   return (
     <button className="primary" data-action={action.kind} type="button" onClick={action.activate} disabled={!ready}>
@@ -48,18 +65,7 @@ export default function Controls({ config, country, preset, setPreset, change, c
     <aside className="panel controls">
       <div className="panel-heading"><h2>Scenario inputs</h2><span className="heading-symbol" aria-hidden="true">⌁</span></div>
       <div className="controls-body">
-        <fieldset className="preset-set">
-          <legend>{preset ? 'Starting scenario' : 'Starting scenario · Custom'}</legend>
-          <div className="presets">
-            {scenarioOptions.map(({ id, tip }) => (
-              <Tooltip key={id} text={tip}>
-                <button type="button" aria-pressed={preset === id} onClick={() => setPreset(id, presets[id])}>
-                  {preset === id && <span className="preset-marker" aria-hidden="true">✓</span>}{presetLabels[id]}
-                </button>
-              </Tooltip>
-            ))}
-          </div>
-        </fieldset>
+        <PresetSelector preset={preset} setPreset={setPreset} />
         <div className="research-path">
           <label>Research pathway
             <select value={config.researchPath} onChange={(event) => update('researchPath')(event.target.value)}>
