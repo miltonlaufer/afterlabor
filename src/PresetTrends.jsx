@@ -6,7 +6,7 @@ import { averageTrendRuns, presetLabels, publishedTrendVersions, trendInterval }
 const presets = Object.entries(presetLabels)
 
 export default function PresetTrends({ endpoint, revision, baselines }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(false)
   const [metric, setMetric] = useState(concentrationId)
@@ -36,8 +36,11 @@ export default function PresetTrends({ endpoint, revision, baselines }) {
   const checkpoints = presets.map(([id]) => new Map((result?.[id] ?? []).map(row => [row.year, row])))
   const years = [...new Set(checkpoints.flatMap(rows => [...rows.keys()]))].sort((a, b) => a - b)
   return (
-    <details className="panel equity-comparison trend-panel" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>Preset trends</summary>
+    <details className="panel equity-comparison trend-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="trend-title">Preset trends</span>
+        <span className="trend-scope">Historical runs · worldwide</span>
+      </summary>
       <p className="quiet-note">World averages from saved preset runs across model versions, sampled every {trendInterval} simulated years while settings stay untouched. Each cell shows how many runs contributed and how many had AI weight adjustments.</p>
       <div className="trend-controls">
         <label>Outcome <select value={metric} onChange={event => setMetric(Number(event.target.value))}>

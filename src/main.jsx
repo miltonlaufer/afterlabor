@@ -177,14 +177,17 @@ const unavailableReview = {
   provider_not_configured: 'This host has no AI provider configured.',
 }
 
-function HumanOutcomes({ country, frame, metric, selectMetric, observed }) {
+function HumanOutcomes({ country, frame, metric, selectMetric, selectCountry, observed }) {
   const profile = countries[country]
   const region = profile?.name ?? 'World aggregate'
   const hasPopulation = !profile || profile.baseline?.population?.[0] > 0
   const hasFamineEstimate = observed && (!profile || profile.famineBaseline)
   return (
     <section className="human-outcomes" aria-label="Human outcomes">
-      <h2>Human outcomes <span>· {region}</span></h2>
+      <div className="human-outcomes-heading">
+        <h2>Human outcomes <span className="outcomes-region" data-selected={Boolean(profile)}>{region}</span></h2>
+        {profile && <button type="button" className="region-clear" onClick={() => selectCountry(countryCount)}>Show world aggregate</button>}
+      </div>
       <div className="world-signals">
         {humanSignals.map(([id, label]) => {
           const value = regionValue(frame, country, id)
@@ -390,7 +393,7 @@ function App() {
         {error && <p className="error" role="alert">{error} Reload the page to retry.</p>}
         <Timeline frame={frame} horizon={horizon} speed={speed} changeSpeed={changeSpeed}
           start={start} send={send} reset={() => startRun(false)} restart={() => startRun(true)} />
-        <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} observed={startingObserved} />
+        <HumanOutcomes country={country} frame={frame} metric={metric} selectMetric={setMetric} selectCountry={setCountry} observed={startingObserved} />
         <div className="dashboard">
           <div className="mobile-simulation-action">
             <PresetSelector preset={preset} setPreset={selectPreset} />

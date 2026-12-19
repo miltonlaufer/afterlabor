@@ -367,8 +367,11 @@ progress::-moz-progress-bar { background: var(--green); }
 .income-comparison span[data-direction="1"] { color: var(--green); }
 .fill-delta { color: var(--muted); }
 .human-outcomes { margin-bottom: 12px; }
-.human-outcomes h2 { color: var(--green); font-size: 10px; text-transform: uppercase; margin: 0 0 5px; letter-spacing: .08em; }
-.human-outcomes h2 span { color: var(--muted); font-weight: 400; }
+.human-outcomes-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.human-outcomes h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; text-transform: uppercase; margin: 0; letter-spacing: .08em; }
+.human-outcomes .outcomes-region { color: var(--green); font-size: 14px; font-weight: 600; letter-spacing: .04em; }
+.human-outcomes .outcomes-region[data-selected="true"] { color: var(--gold); border: 1px solid #6c5536; background: #211b13; padding: 3px 7px; }
+.human-outcomes-heading .region-clear { font-size: 10px; }
 .human-outcomes .world-signals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .human-outcomes strong { font-size: clamp(13px, 2.2vw, 22px); }
 .human-outcomes [data-impact="higher"] strong { color: var(--gold); }
@@ -378,6 +381,10 @@ progress::-moz-progress-bar { background: var(--green); }
 .equity-comparison { padding: 8px 10px; }
 .equity-comparison summary { color: var(--green); cursor: pointer; font-size: 11px; }
 .equity-comparison .quiet-note { margin: 8px 0; }
+.trend-panel { border-color: #426e60; }
+.trend-panel summary { font-size: 12px; }
+.trend-title { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.trend-scope { display: inline-block; margin-left: 10px; color: var(--ink); font-size: 10px; text-transform: uppercase; }
 .trend-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .trend-controls label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 10px; }
 .trend-controls select { max-width: 220px; }
