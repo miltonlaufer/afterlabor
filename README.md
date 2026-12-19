@@ -64,7 +64,7 @@ Set provider variables in the backend process environment. The browser never rec
 | Variable | Applies to | Purpose |
 | --- | --- | --- |
 | `AFTERLABOR_OPENAI_API_KEY` | PHP and Node.js | Enables OpenAI and takes precedence over Ollama. Node.js also accepts `OPENAI_API_KEY`. |
-| `AFTERLABOR_OPENAI_MODEL` | PHP and Node.js | OpenAI model ID. Defaults to `gpt-4.1-mini`. |
+| `AFTERLABOR_OPENAI_MODEL` | PHP and Node.js | OpenAI model ID. Defaults to `gpt-6-luna`. |
 | `AFTERLABOR_OLLAMA_URL` | PHP and Node.js | Base URL of an Ollama server reachable from the backend. |
 | `AFTERLABOR_OLLAMA_MODEL` | PHP and Node.js | Installed Ollama model tag. Defaults to `qwen2.5:0.5b`. |
 

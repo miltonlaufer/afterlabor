@@ -88,7 +88,7 @@ export async function reviewWeights(req, res, env, request) {
   const ollama = (env.AFTERLABOR_OLLAMA_URL ?? '').replace(/\/+$/, '')
   const local = !key && Boolean(ollama)
   const model = local ? env.AFTERLABOR_OLLAMA_MODEL || 'qwen2.5:0.5b'
-    : env.AFTERLABOR_OPENAI_MODEL || 'gpt-4.1-mini'
+    : env.AFTERLABOR_OPENAI_MODEL || 'gpt-6-luna'
   if (req.method === 'GET') {
     const available = local ? await providerJson(request, `${ollama}/api/tags`, { timeout: 4000 }) : null
     const configured = local ? Array.isArray(available?.models) && available.models.some((entry) => entry?.name === model) : Boolean(key)
@@ -128,6 +128,7 @@ export async function reviewWeights(req, res, env, request) {
     } })
     : await providerJson(request, 'https://api.openai.com/v1/responses', { key, body: {
       model, store: false, max_output_tokens: 500, instructions, input: payload,
+      ...(model.startsWith('gpt-6-luna') && { reasoning: { effort: 'none' } }),
       text: { format: { type: 'json_schema', name: 'afterlabor_annual_adjustments', strict: true, schema } },
     } })
   if (local && !result) return json(res, 503, { error: 'Ollama did not complete the review. The current weights were kept.' })

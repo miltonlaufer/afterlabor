@@ -124,7 +124,7 @@ function afterlabor_adapt_weights()
     $ollama = rtrim((string) getenv('AFTERLABOR_OLLAMA_URL'), '/');
     $local = !$key && $ollama !== '';
     $model = $local ? (getenv('AFTERLABOR_OLLAMA_MODEL') ?: 'qwen2.5:0.5b')
-        : (getenv('AFTERLABOR_OPENAI_MODEL') ?: 'gpt-4.1-mini');
+        : (getenv('AFTERLABOR_OPENAI_MODEL') ?: 'gpt-6-luna');
     $hasCurl = function_exists('curl_init');
     $configured = $hasCurl && ($key || $local);
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -220,7 +220,7 @@ function afterlabor_adapt_weights()
         $changes = isset($response['message']['content'])
             ? afterlabor_decode_changes($response['message']['content'], $outcomes, $labels) : null;
     } else {
-        $response = afterlabor_request('https://api.openai.com/v1/responses', array(
+        $payload = array(
             'model' => $model,
             'store' => false,
             'max_output_tokens' => 500,
@@ -232,7 +232,9 @@ function afterlabor_adapt_weights()
                 'strict' => true,
                 'schema' => $schema,
             )),
-        ), $key);
+        );
+        if (strpos($model, 'gpt-6-luna') === 0) $payload['reasoning'] = array('effort' => 'none');
+        $response = afterlabor_request('https://api.openai.com/v1/responses', $payload, $key);
         $changes = afterlabor_changes($response, $outcomes, $labels);
     }
     if ($changes === null) {

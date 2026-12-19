@@ -53,7 +53,7 @@ test('Node serves the compiled app and WebAssembly at the configured base path',
   assert.equal((await fetch(`${base}/afterlabor/assets/missing.wasm`)).status, 404)
   const endpoint = await fetch(`${base}/afterlabor/adapt-weights.php`)
   assert.deepEqual(await endpoint.json(), {
-    configured: false, provider: 'OpenAI', model: 'gpt-4.1-mini', reason: 'provider_not_configured',
+    configured: false, provider: 'OpenAI', model: 'gpt-6-luna', reason: 'provider_not_configured',
   })
 })
 
@@ -63,6 +63,24 @@ test('Node enforces the request limits and reports a missing provider', async (t
   assert.equal((await post(base, { ...snapshot(), year: 0 })).status, 400)
   assert.equal((await post(base, { ...snapshot(), extra: 'x'.repeat(8192) })).status, 413)
   assert.equal((await post(base, snapshot())).status, 503)
+})
+
+test('default OpenAI model uses the compact structured review request', async (t) => {
+  const request = async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/responses')
+    const body = JSON.parse(options.body)
+    assert.equal(body.model, 'gpt-6-luna')
+    assert.deepEqual(body.reasoning, { effort: 'none' })
+    assert.equal(body.max_output_tokens, 500)
+    const changes = Object.fromEntries(body.text.format.schema.required.map(field => [field, 0]))
+    return Response.json({ status: 'completed', output: [{ type: 'message', content: [
+      { type: 'output_text', text: JSON.stringify(changes) },
+    ] }] })
+  }
+  const base = await listen(t, { env: { AFTERLABOR_OPENAI_API_KEY: 'test-key' }, request })
+  const review = await post(base, snapshot())
+  assert.equal(review.status, 200)
+  assert.equal((await review.json()).model, 'gpt-6-luna')
 })
 
 test('Node forwards bounded world snapshots and validates both provider response formats', async (t) => {
@@ -76,6 +94,7 @@ test('Node forwards bounded world snapshots and validates both provider response
       assert.equal(url, local ? 'http://example.test/api/chat' : 'https://api.openai.com/v1/responses')
       if (!local) assert.equal(options.headers.Authorization, 'Bearer test-key')
       const body = JSON.parse(options.body)
+      assert.equal(body.reasoning, undefined)
       const sample = JSON.parse(local ? body.messages[1].content : body.input)
       assert.equal(sample.year, 1)
       assert.equal(sample.values.cumulative_deaths_delta, 123_456_789)
